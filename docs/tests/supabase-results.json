@@ -1,0 +1,86 @@
+{
+  "executedAt": "2026-12-01T17:56:20.130Z",
+  "project": "pfllltukdzinwrdbfnlt",
+  "results": [
+    {
+      "name": "reserva autenticada cria rascunho privado",
+      "result": "PASS"
+    },
+    {
+      "name": "visitante não acessa foto pendente",
+      "result": "PASS"
+    },
+    {
+      "name": "outro cidadão não acessa foto pendente",
+      "result": "PASS"
+    },
+    {
+      "name": "finalização repetida mantém protocolo e não duplica",
+      "result": "PASS"
+    },
+    {
+      "name": "visitante não lê relato pendente",
+      "result": "PASS"
+    },
+    {
+      "name": "outro cidadão não lê relato pendente",
+      "result": "PASS"
+    },
+    {
+      "name": "cidadão não pode moderar via RPC",
+      "result": "PASS"
+    },
+    {
+      "name": "cidadão não pode elevar o próprio papel",
+      "result": "PASS"
+    },
+    {
+      "name": "atualização direta de relato é negada",
+      "result": "PASS"
+    },
+    {
+      "name": "publicação libera relato com coordenadas exatas",
+      "result": "PASS"
+    },
+    {
+      "name": "histórico tem registro único e atualização atômica",
+      "result": "PASS"
+    },
+    {
+      "name": "visitante não acessa notas internas",
+      "result": "PASS"
+    },
+    {
+      "name": "cidadão não acessa notas internas",
+      "result": "PASS"
+    },
+    {
+      "name": "foto publicada pode ser consultada",
+      "result": "PASS"
+    },
+    {
+      "name": "foto publicada não pode ser substituída pelo autor",
+      "result": "PASS"
+    },
+    {
+      "name": "nota inválida rejeita transação",
+      "result": "PASS"
+    },
+    {
+      "name": "falha no histórico não altera andamento",
+      "result": "PASS"
+    },
+    {
+      "name": "autor consulta motivo da recusa",
+      "result": "PASS"
+    },
+    {
+      "name": "outro cidadão não consulta motivo da recusa",
+      "result": "PASS"
+    },
+    {
+      "name": "banco rejeita coordenada inválida",
+      "result": "PASS"
+    }
+  ]
+}

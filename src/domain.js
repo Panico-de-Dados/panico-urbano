@@ -1,0 +1,88 @@
+export const categories = [
+  "Buraco na via",
+  "Iluminação pública",
+  "Descarte irregular",
+  "Vazamento",
+  "Outros",
+];
+export const statuses = [
+  "Registrado",
+  "Em análise",
+  "Em andamento",
+  "Resolvido",
+];
+export const moderations = ["Pendente", "Publicada", "Recusada"];
+export const center = [-23.5015, -47.4526];
+export function validateReport(d) {
+  const errors = {};
+  if (!categories.includes(d.category))
+    errors.category = "Selecione uma categoria.";
+  if (!d.title?.trim() || d.title.trim().length < 5)
+    errors.title = "Escreva um título com pelo menos 5 caracteres.";
+  if (d.title?.length > 120) errors.title = "Use até 120 caracteres.";
+  if (!d.description?.trim() || d.description.trim().length < 15)
+    errors.description = "Descreva o problema com pelo menos 15 caracteres.";
+  if (d.description?.length > 3000)
+    errors.description = "Use até 3.000 caracteres.";
+  if (!d.neighborhood?.trim())
+    errors.neighborhood = "Informe o bairro ou uma referência.";
+  if (d.neighborhood?.length > 160)
+    errors.neighborhood = "Use até 160 caracteres.";
+  if (
+    !d.point ||
+    !Number.isFinite(d.point[0]) ||
+    !Number.isFinite(d.point[1]) ||
+    Math.abs(d.point[0]) > 90 ||
+    Math.abs(d.point[1]) > 180
+  )
+    errors.point = "Marque e confirme o local do problema no mapa.";
+  return errors;
+}
+export function validatePhoto(file) {
+  if (!file) return "";
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type))
+    return "Envie uma imagem JPG, PNG ou WebP.";
+  if (file.size > 5 * 1024 * 1024) return "A foto deve ter no máximo 5 MB.";
+  return "";
+}
+export function filterReports(rows, f = {}) {
+  const q = (f.search || "").toLocaleLowerCase("pt-BR");
+  return rows.filter(
+    (r) =>
+      (!q ||
+        (r.title + " " + r.neighborhood + " " + r.protocol)
+          .toLocaleLowerCase("pt-BR")
+          .includes(q)) &&
+      (!f.category || r.category === f.category) &&
+      (!f.status || r.status === f.status) &&
+      (!f.moderation || r.moderation === f.moderation) &&
+      (!f.neighborhood ||
+        r.neighborhood.toLowerCase().includes(f.neighborhood.toLowerCase())) &&
+      (!f.from || r.created_at.slice(0, 10) >= f.from) &&
+      (!f.to || r.created_at.slice(0, 10) <= f.to),
+  );
+}
+export function metrics(rows) {
+  return {
+    total: rows.length,
+    analysis: rows.filter((r) => r.status === "Em análise").length,
+    progress: rows.filter((r) => r.status === "Em andamento").length,
+    resolved: rows.filter((r) => r.status === "Resolvido").length,
+  };
+}
+export const date = (value) =>
+  new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "America/Sao_Paulo",
+  }).format(new Date(value));
+export const statusClass = (s) =>
+  ({
+    Registrado: "registered",
+    "Em análise": "analysis",
+    "Em andamento": "progress",
+    Resolvido: "resolved",
+    Pendente: "analysis",
+    Publicada: "resolved",
+    Recusada: "rejected",
+  })[s] || "registered";

@@ -1,0 +1,15 @@
+{
+  "executedAt": "2026-12-01T18:15:52.628Z",
+  "status": "PASS",
+  "flow": [
+    "login real",
+    "registro com upload privado",
+    "finalização",
+    "reload e coordenadas",
+    "login da equipe",
+    "publicação e resolução",
+    "login cidadão e histórico"
+  ],
+  "coordinates": "-23.501500, -47.452600",
+  "errors": []
+}

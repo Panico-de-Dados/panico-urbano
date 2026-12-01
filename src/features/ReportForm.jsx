@@ -1,0 +1,375 @@
+import { useState, useEffect, useRef } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  Camera,
+  Trash2,
+  MapPin,
+  Check,
+  ClipboardCheck,
+  Info,
+  ChevronLeft,
+} from "lucide-react";
+import { useApp } from "../App";
+import { repository, DEMO } from "../data/repository";
+import { categories, validateReport, validatePhoto } from "../domain";
+import { PageHeading, ErrorMessage } from "../components/Common";
+import UrbanMap from "../components/Map";
+const KEY = "pu-draft-v1";
+function initial() {
+  try {
+    const old = JSON.parse(localStorage.getItem(KEY));
+    if (old) return old;
+  } catch {}
+  return {
+    id: crypto.randomUUID(),
+    category: "",
+    title: "",
+    description: "",
+    neighborhood: "",
+    point: null,
+    photo: null,
+  };
+}
+export default function ReportForm() {
+  const [draft, setDraft] = useState(initial),
+    [step, setStep] = useState(1),
+    [errors, setErrors] = useState({}),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false),
+    [photoBusy, setPhotoBusy] = useState(false),
+    [success, setSuccess] = useState(null);
+  const lock = useRef(false),
+    { user, refresh } = useApp(),
+    navigate = useNavigate();
+  useEffect(() => {
+    if (!success) {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(draft));
+      } catch {
+        setError(
+          "Não foi possível salvar o rascunho neste navegador. Reduza a foto ou mantenha esta p?gina aberta.",
+        );
+      }
+    }
+  }, [draft, success]);
+  function change(key, value) {
+    setDraft((d) => ({ ...d, [key]: value }));
+    setErrors((e) => ({ ...e, [key]: null }));
+  }
+  async function photo(e) {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    const issue = validatePhoto(file);
+    if (issue) {
+      setErrors((x) => ({ ...x, photo: issue }));
+      return;
+    }
+    setPhotoBusy(true);
+    try {
+      const bitmap = await createImageBitmap(file);
+      const ratio = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(bitmap.width * ratio);
+      canvas.height = Math.round(bitmap.height * ratio);
+      canvas
+        .getContext("2d")
+        .drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      change("photo", canvas.toDataURL("image/jpeg", 0.82));
+    } catch {
+      setErrors((x) => ({
+        ...x,
+        photo: "Não foi possível abrir a imagem. Escolha uma foto v?lida.",
+      }));
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+  function review(e) {
+    e.preventDefault();
+    const result = validateReport(draft);
+    setErrors(result);
+    if (Object.keys(result).length) {
+      setError("Revise os campos indicados antes de continuar.");
+      return;
+    }
+    setError("");
+    setStep(2);
+    window.scrollTo(0, 0);
+  }
+  async function submit() {
+    if (lock.current) return;
+    if (!user) {
+      navigate("/conta?retorno=/registrar");
+      return;
+    }
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await repository.submit(draft, user);
+      setSuccess(result);
+      localStorage.removeItem(KEY);
+      refresh();
+    } catch (e) {
+      setError(e.message || "Não foi possível enviar. Tente novamente.");
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  if (success)
+    return (
+      <div className="page success-page">
+        <div className="success-check">
+          <Check size={38} />
+        </div>
+        <span className="eyebrow">SUA PARTICIPAÇÃO FAZ A DIFERENÇA</span>
+        <h1>Ocorrência registrada!</h1>
+        <p>Seu relato foi recebido e aguarda a triagem da equipe.</p>
+        <div className="protocol-box">
+          <span>SEU PROTOCOLO</span>
+          <strong>{success.protocol}</strong>
+        </div>
+        <Link className="btn primary" to={"/ocorrencias/" + success.id}>
+          Acompanhar ocorrência
+        </Link>
+        <Link className="text-link" to="/">
+          Voltar ao início
+        </Link>
+      </div>
+    );
+  return (
+    <div className="page register-page">
+      <PageHeading
+        eyebrow="UM RELATO. UM PRIMEIRO PASSO."
+        title="Registrar ocorrência"
+        text="Conte o que você encontrou. Vamos dar visibilidade ao problema."
+      />
+      <div className="stepper">
+        <span className={step === 1 ? "active" : "complete"}>
+          <b>{step > 1 ? <Check size={15} /> : 1}</b>Informações e local
+        </span>
+        <i />
+        <span className={step === 2 ? "active" : ""}>
+          <b>2</b>Revisão e envio
+        </span>
+      </div>
+      <ErrorMessage error={error} />
+      {step === 1 ? (
+        <form onSubmit={review} noValidate>
+          <div className="form-layout">
+            <section className="panel">
+              <h2>
+                <Camera size={20} />O que aconteceu?
+              </h2>
+              <label className="upload-zone">
+                {draft.photo ? (
+                  <img src={draft.photo} alt="Prévia da foto escolhida" />
+                ) : (
+                  <>
+                    <Camera size={32} />
+                    <strong>
+                      {photoBusy
+                        ? "Preparando imagem…"
+                        : "Adicione uma foto do problema"}
+                    </strong>
+                    <span>
+                      Clique para selecionar · JPG, PNG ou WebP · até 5 MB
+                    </span>
+                  </>
+                )}
+                <input
+                  aria-label="Foto do problema"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={photoBusy}
+                  onChange={photo}
+                />
+              </label>
+              {draft.photo && (
+                <button
+                  type="button"
+                  className="text-link remove-photo"
+                  onClick={() => change("photo", null)}
+                >
+                  <Trash2 size={15} />
+                  Remover foto
+                </button>
+              )}
+              {errors.photo && (
+                <p className="field-error" role="alert">
+                  {errors.photo}
+                </p>
+              )}
+              <label>
+                Categoria <span>*</span>
+                <select
+                  aria-invalid={!!errors.category}
+                  value={draft.category}
+                  onChange={(e) => change("category", e.target.value)}
+                >
+                  <option value="">Selecione o tipo de problema</option>
+                  {categories.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+                {errors.category && (
+                  <small className="field-error">{errors.category}</small>
+                )}
+              </label>
+              <label>
+                Título <span>*</span>
+                <input
+                  placeholder="Ex.: Buraco na Rua da Penha"
+                  maxLength={120}
+                  value={draft.title}
+                  aria-invalid={!!errors.title}
+                  onChange={(e) => change("title", e.target.value)}
+                />
+                {errors.title && (
+                  <small className="field-error">{errors.title}</small>
+                )}
+              </label>
+              <label>
+                Descrição <span>*</span>
+                <textarea
+                  rows={4}
+                  placeholder="Descreva o problema e como ele afeta o local…"
+                  maxLength={3000}
+                  value={draft.description}
+                  aria-invalid={!!errors.description}
+                  onChange={(e) => change("description", e.target.value)}
+                />
+                {errors.description && (
+                  <small className="field-error">{errors.description}</small>
+                )}
+              </label>
+              <label>
+                Bairro ou ponto de referência <span>*</span>
+                <input
+                  maxLength={160}
+                  placeholder="Ex.: Centro, próximo ao mercado"
+                  value={draft.neighborhood}
+                  aria-invalid={!!errors.neighborhood}
+                  onChange={(e) => change("neighborhood", e.target.value)}
+                />
+                {errors.neighborhood && (
+                  <small className="field-error">{errors.neighborhood}</small>
+                )}
+              </label>
+            </section>
+            <section className="panel location-panel">
+              <h2>
+                <MapPin size={20} />
+                Onde está o problema?
+              </h2>
+              <p>
+                Marque o local exato. O GPS ajuda a encontrar você, mas é o pino
+                vermelho que indica o problema.
+              </p>
+              <UrbanMap
+                point={draft.point}
+                onPoint={(p) => change("point", p)}
+                height={375}
+              />
+              {errors.point && (
+                <p className="field-error" role="alert">
+                  {errors.point}
+                </p>
+              )}
+              <div className="info-box">
+                <Info size={19} />
+                <p>
+                  Não precisa estar no local. Você pode mover o mapa e ajustar o
+                  pino manualmente.
+                </p>
+              </div>
+              <p className="privacy-hint">
+                Evite incluir rostos, placas e dados pessoais. A foto e a
+                descrição serão públicas se o relato for aprovado.
+              </p>
+            </section>
+          </div>
+          <div className="form-actions">
+            <span>* Campos obrigatórios · Rascunho salvo neste navegador</span>
+            <button className="btn primary" disabled={photoBusy} type="submit">
+              <ClipboardCheck size={19} />
+              Revisar ocorrência
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div>
+          <div className="form-layout">
+            <section className="panel review">
+              <h2>Confira seu relato</h2>
+              {draft.photo && (
+                <img
+                  className="review-photo"
+                  src={draft.photo}
+                  alt="Foto do problema para revisão"
+                />
+              )}
+              <span className="category">{draft.category}</span>
+              <h3>{draft.title}</h3>
+              <p className="description">{draft.description}</p>
+              <p>
+                <MapPin size={16} />
+                {draft.neighborhood}
+              </p>
+            </section>
+            <section className="panel">
+              <h2>Local confirmado</h2>
+              <UrbanMap point={draft.point} height={330} />
+              <p data-testid="review-coordinates">
+                {draft.point[0].toFixed(6)}, {draft.point[1].toFixed(6)}
+              </p>
+              <div className="info-box">
+                <Info size={18} />
+                <p>
+                  Após o envio, a equipe far? a triagem antes de publicar o
+                  relato.
+                </p>
+              </div>
+            </section>
+          </div>
+          <div className="form-actions">
+            <button
+              disabled={busy}
+              className="btn secondary"
+              onClick={() => setStep(1)}
+            >
+              <ChevronLeft size={17} />
+              Voltar para editar
+            </button>
+            <button className="btn primary" disabled={busy} onClick={submit}>
+              {busy
+                ? "Enviando…"
+                : user
+                  ? "Confirmar e enviar"
+                  : "Entrar para enviar"}
+            </button>
+          </div>
+          {DEMO && (
+            <details className="demo-test">
+              <summary>Ferramenta de teste da demonstração</summary>
+              <button
+                className="btn secondary small"
+                onClick={() => {
+                  sessionStorage.setItem("pu-fail-once", "true");
+                  setError(
+                    "O próximo envio simular? uma falha. Depois, tente novamente.",
+                  );
+                }}
+              >
+                Simular falha no próximo envio
+              </button>
+            </details>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
