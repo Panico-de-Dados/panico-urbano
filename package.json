@@ -5,12 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vite build",
+    "build": "node scripts/fetch-assets.mjs && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test tests/domain.test.js",
     "test:e2e": "playwright test",
     "dev:demo": "vite --mode demo --host 127.0.0.1",
-    "build:demo": "vite build --mode demo",
+    "build:demo": "node scripts/fetch-assets.mjs && vite build --mode demo",
     "test:integration": "node tests/supabase-integration.mjs"
   },
   "dependencies": {
