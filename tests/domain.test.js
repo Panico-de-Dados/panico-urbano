@@ -25,6 +25,8 @@ test("foto aceita apenas tipos e tamanho permitidos", () => {
   assert.equal(validatePhoto({ type: "image/png", size: 100 }), "");
   assert.ok(validatePhoto({ type: "image/svg+xml", size: 100 }));
   assert.ok(validatePhoto({ type: "image/jpeg", size: 5242881 }));
+  assert.equal(validatePhoto({ type: "image/jpeg", size: 10485760 }, 10), "");
+  assert.ok(validatePhoto({ type: "image/jpeg", size: 10485761 }, 10));
 });
 test("filtros combinam busca, data, bairro, categoria e andamento", () => {
   const rows = [

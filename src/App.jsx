@@ -26,8 +26,6 @@ import {
   MapPin,
   Menu,
   X,
-  Building2,
-  Heart,
   Sun,
   Moon,
 } from "lucide-react";
@@ -72,10 +70,13 @@ export function useReports(scope = "public") {
 function Brand() {
   return (
     <Link to="/" className="brand" aria-label="Pânico Urbano início">
-      <div className="brand-symbol">
-        <MapPin size={56} strokeWidth={1.7} />
-        <Building2 size={23} />
-      </div>
+      <img
+        className="brand-mark"
+        src="/brand.svg"
+        alt=""
+        width="54"
+        height="64"
+      />
       <strong>
         PÂNICO<span>URBANO</span>
       </strong>
@@ -111,11 +112,21 @@ export default function App() {
   useEffect(() => {
     setOpen(false);
     window.scrollTo(0, 0);
-  }, [location.pathname]);
+  }, [location.key]);
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     localStorage.setItem("pu-dark", String(dark));
   }, [dark]);
+  useEffect(() => {
+    if (!open) return;
+    function closeOnEscape(event) {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      document.getElementById("mobile-menu-toggle")?.focus();
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [open]);
   async function logout() {
     try {
       await repository.logout();
@@ -127,7 +138,7 @@ export default function App() {
   }
   const links = [
     ["/", House, "Início"],
-    ["/mapa", Map, "Mapa de ocorrências"],
+    ["/mapa", Map, "Mapa"],
     ["/minhas", ClipboardList, "Minhas ocorrências"],
     ["/sobre", Info, "Sobre o projeto"],
     ["/perguntas", CircleHelp, "Perguntas frequentes"],
@@ -139,10 +150,15 @@ export default function App() {
       </a>
       <header className="mobile-header">
         <Link to="/">
+          <img src="/brand.svg" alt="" width="24" height="28" />
           PÂNICO <b>URBANO</b>
         </Link>
         <button
+          id="mobile-menu-toggle"
+          type="button"
           aria-label={open ? "Fechar menu" : "Abrir menu"}
+          aria-expanded={open}
+          aria-controls="sidebar"
           onClick={() => setOpen(!open)}
         >
           {open ? <X /> : <Menu />}
@@ -155,10 +171,9 @@ export default function App() {
           onClick={() => setOpen(false)}
         />
       )}
-      <aside className={"sidebar " + (open ? "open" : "")}>
+      <aside id="sidebar" className={"sidebar " + (open ? "open" : "")}>
         <Brand />
         <div className="sidebar-rule" />
-        <span className="nav-label">NOSSA CIDADE</span>
         <nav aria-label="Navegação principal">
           {links.map(([to, Icon, text]) => (
             <NavLink end={to === "/"} key={to} to={to}>
@@ -174,24 +189,11 @@ export default function App() {
           )}
         </nav>
         <div className="sidebar-bottom">
-          <div className="sidebar-note">
-            <div className="community-icon">
-              <Heart size={19} />
-            </div>
-            <strong>
-              A mudança começa
-              <br />
-              com você.
-            </strong>
-            <p>
-              Uma cidade melhor é uma
-              <br />
-              construção de todos.
-            </p>
-          </div>
           {user ? (
             <>
-              <span className="user-name">Olá, {user.name.split(" ")[0]}</span>
+              <Link className="btn outline" to="/minhas">
+                <ClipboardList size={17} /> Minha conta
+              </Link>
               <button className="btn primary" onClick={logout}>
                 <LogOut size={17} />
                 Sair da conta
@@ -205,30 +207,29 @@ export default function App() {
               </Link>
               <Link className="btn outline" to="/conta?modo=cadastro">
                 <UserPlus size={17} />
-                Criar uma conta
+                Cadastrar-se
               </Link>
             </>
           )}
-          <p className="sidebar-credit">
-            PÂNICO DE DADOS · SENAI
-            <br />
-            PROJETO ACADÊMICO
-          </p>
         </div>
       </aside>
-      <div className="app-main">
+      <div
+        className={
+          "app-main" + (location.pathname === "/" ? " home-shell" : "")
+        }
+      >
         <header className="topbar">
           <span>
             <MapPin size={16} />
             <strong>Sorocaba, SP</strong>
-            <span className="location-label">
-              Nossa cidade. Nossa responsabilidade.
-            </span>
           </span>
           <div>
+            {user && <span className="topbar-account">{user.name}</span>}
             {DEMO && <span className="demo-label">DEMONSTRAÇÃO</span>}
             <button
+              type="button"
               className="theme-button"
+              aria-pressed={dark}
               aria-label={dark ? "Ativar tema claro" : "Ativar tema escuro"}
               onClick={() => setDark(!dark)}
             >

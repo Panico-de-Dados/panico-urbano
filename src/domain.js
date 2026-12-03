@@ -38,11 +38,12 @@ export function validateReport(d) {
     errors.point = "Marque e confirme o local do problema no mapa.";
   return errors;
 }
-export function validatePhoto(file) {
+export function validatePhoto(file, maxMegabytes = 5) {
   if (!file) return "";
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type))
     return "Envie uma imagem JPG, PNG ou WebP.";
-  if (file.size > 5 * 1024 * 1024) return "A foto deve ter no máximo 5 MB.";
+  if (file.size > maxMegabytes * 1024 * 1024)
+    return `A foto deve ter no máximo ${maxMegabytes} MB.`;
   return "";
 }
 export function filterReports(rows, f = {}) {

@@ -8,7 +8,10 @@ import {
   ShieldCheck,
   ChevronLeft,
   Clock,
-  ClipboardList,
+  TriangleAlert,
+  ChartColumn,
+  Circle,
+  Info,
 } from "lucide-react";
 import { useApp, useReports } from "../App";
 import { repository } from "../data/repository";
@@ -35,11 +38,14 @@ export function Detail() {
     { user, revision } = useApp();
   const [r, setR] = useState(null),
     [error, setError] = useState(""),
-    [loading, setLoading] = useState(true);
+    [loading, setLoading] = useState(true),
+    [statusChanged, setStatusChanged] = useState(false);
+  const ownsReport = Boolean(user && r?.owner_id === user.id && r.id === id);
   useEffect(() => {
     let alive = true;
     setLoading(true);
     setError("");
+    setStatusChanged(false);
     repository
       .detail(id, user)
       .then((r) => alive && setR(r))
@@ -49,6 +55,34 @@ export function Detail() {
       alive = false;
     };
   }, [id, user, revision]);
+  useEffect(() => {
+    if (!ownsReport || loading || error) return;
+    let active = true;
+    let refreshing = false;
+    let lastStatus = r.status;
+    async function refreshTracking() {
+      if (!active || refreshing || document.hidden) return;
+      refreshing = true;
+      try {
+        const next = await repository.detail(id, user);
+        if (!active) return;
+        if (next.status !== lastStatus) setStatusChanged(true);
+        lastStatus = next.status;
+        setR(next);
+      } catch {
+        // Preserve the last confirmed state and retry on the next interval.
+      } finally {
+        refreshing = false;
+      }
+    }
+    const timer = window.setInterval(refreshTracking, 30_000);
+    document.addEventListener("visibilitychange", refreshTracking);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshTracking);
+    };
+  }, [id, user, revision, ownsReport, loading, error]);
   if (loading) return <Loading />;
   if (error)
     return (
@@ -68,23 +102,33 @@ export function Detail() {
         <ChevronLeft size={17} />
         Voltar para {user?.role === "admin" ? "a triagem" : "o mapa"}
       </Link>
-      <PageHeading eyebrow={r.protocol} title={r.title} text={r.category}>
-        <Badge value={r.status} />
-      </PageHeading>
+      <PageHeading title="Acompanhamento da ocorrência" />
       <div className="detail-layout">
         <div>
           <section className="panel report-detail">
-            <Photo report={r} />
-            <div className="detail-metadata">
-              <span>
-                <MapPin size={17} />
-                {r.neighborhood} · Sorocaba, SP
-              </span>
-              <span>
-                <CalendarDays size={17} />
-                Registrado em {date(r.created_at)}
-              </span>
+            <div className="tracking-summary">
+              <Photo report={r} />
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="badge">{r.protocol}</span>
+                  <Badge value={r.status} />
+                </div>
+                <h2>{r.title}</h2>
+                <div className="detail-metadata">
+                  <span>
+                    <MapPin size={17} />
+                    {r.neighborhood} · Sorocaba, SP
+                  </span>
+                  <span>
+                    <CalendarDays size={17} />
+                    Registrado em {date(r.created_at)}
+                  </span>
+                </div>
+              </div>
             </div>
+          </section>
+          <Tracking report={r} statusChanged={ownsReport && statusChanged} />
+          <section className="panel">
             <h2>Sobre o relato</h2>
             <p className="description">{r.description}</p>
             <div className="moderation-info">
@@ -98,7 +142,7 @@ export function Detail() {
             )}
           </section>
           <section className="panel timeline-panel">
-            <h2>Acompanhamento da ocorrência</h2>
+            <h2>Histórico de atualizações</h2>
             <p className="muted">
               Atualizações registradas pela equipe do projeto.
             </p>
@@ -160,6 +204,59 @@ export function Detail() {
         </aside>
       </div>
     </div>
+  );
+}
+const trackingMessages = {
+  Registrado: "A ocorrência foi registrada.",
+  "Em análise": "A equipe responsável está analisando a ocorrência.",
+  "Em andamento": "A equipe registrou o início do acompanhamento.",
+  Resolvido: "A equipe marcou a ocorrência como resolvida.",
+};
+
+function Tracking({ report, statusChanged }) {
+  const active = statuses.indexOf(report.status);
+  return (
+    <>
+      <ol className="tracking-steps" aria-label="Etapas da ocorrência">
+        {statuses.map((status, index) => {
+          const update = report.history.findLast(
+            (entry) => entry.status === status,
+          );
+          const timestamp =
+            index === 0 ? report.created_at : update?.created_at;
+          const complete =
+            index < active || (index === active && status === "Resolvido");
+          return (
+            <li
+              key={status}
+              className={
+                complete ? "complete" : index === active ? "current" : ""
+              }
+              aria-current={index === active ? "step" : undefined}
+            >
+              <span className="step-icon">
+                {complete ? (
+                  <Check size={16} />
+                ) : index === active ? (
+                  <Clock size={16} />
+                ) : (
+                  <Circle size={12} />
+                )}
+              </span>
+              <strong>{status}</strong>
+              {timestamp && <time dateTime={timestamp}>{date(timestamp)}</time>}
+            </li>
+          );
+        })}
+      </ol>
+      <div className="info-box tracking-message" role="status">
+        <Info size={20} />
+        <p>
+          {statusChanged && <>Status atualizado para {report.status}. </>}
+          {trackingMessages[report.status]}
+        </p>
+      </div>
+    </>
   );
 }
 function ModerationForm({ report: r }) {
@@ -277,47 +374,73 @@ export function Admin() {
     );
   return <AdminContent />;
 }
+const chartColors = ["#dc101b", "#2563eb", "#d99a0a", "#087a56", "#9333ea"];
+const month = new Intl.DateTimeFormat("pt-BR", {
+  year: "numeric",
+  month: "numeric",
+  timeZone: "America/Sao_Paulo",
+});
+
 function Chart({ title, rows, field }) {
-  const groups = Object.entries(
-    rows.reduce((a, r) => {
-      const key = field === "created_at" ? r.created_at.slice(0, 10) : r[field];
-      a[key] = (a[key] || 0) + 1;
-      return a;
-    }, {}),
-  ).sort((a, b) => b[1] - a[1]);
-  const max = Math.max(1, ...groups.map((g) => g[1]));
+  const groups = new Map();
+  for (const report of rows) {
+    const label = report[field]?.trim();
+    if (label) groups.set(label, (groups.get(label) || 0) + 1);
+  }
+  const ranked = [...groups].sort((a, b) => b[1] - a[1]);
+  const total = ranked.reduce((sum, [, count]) => sum + count, 0);
+  let start = 0;
+  const segments = ranked.map(([label, count], index) => {
+    const color = chartColors[index % chartColors.length];
+    const share = (count / total) * 100;
+    const stop = color + " " + start + "% " + (start + share) + "%";
+    start += share;
+    return { label, color, share, stop };
+  });
   return (
     <section className="panel chart">
       <h2>{title}</h2>
-      {groups.length ? (
-        groups.map(([label, n], i) => (
-          <div className="chart-row" key={label}>
-            <div>
-              <span>
-                {field === "created_at"
-                  ? label.split("-").reverse().join("/")
-                  : label}
-              </span>
-              <strong>{n}</strong>
-            </div>
-            <div className="bar-track">
-              <span
-                style={{
-                  width: (n / max) * 100 + "%",
-                  background: [
-                    "#e33235",
-                    "#3774ee",
-                    "#18a776",
-                    "#e8ac27",
-                    "#8c6ed9",
-                  ][i % 5],
-                }}
-              />
-            </div>
-          </div>
-        ))
-      ) : (
+      {!ranked.length ? (
         <p className="muted">Sem dados para os filtros atuais.</p>
+      ) : field === "category" ? (
+        <div className="category-chart">
+          <div
+            className="donut"
+            aria-hidden="true"
+            style={{
+              background:
+                "conic-gradient(" +
+                segments.map(({ stop }) => stop).join(", ") +
+                ")",
+            }}
+          />
+          <ul aria-label="Percentual por categoria">
+            {segments.map(({ label, color, share }) => (
+              <li key={label}>
+                <i style={{ backgroundColor: color }} aria-hidden="true" />
+                <span>{label}</span>
+                <strong>
+                  {share.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%
+                </strong>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <ul className="region-bars" aria-label="Ocorrências por bairro">
+          {ranked.slice(0, 5).map(([label, value]) => (
+            <li key={label}>
+              <div>
+                <strong>{value}</strong>
+                <i
+                  aria-hidden="true"
+                  style={{ height: (value / ranked[0][1]) * 78 + "%" }}
+                />
+              </div>
+              <span>{label}</span>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );
@@ -326,8 +449,11 @@ function AdminContent() {
   const { rows, loading, error } = useReports("admin"),
     [f, setF] = useState({});
   const filtered = filterReports(rows, f),
-    m = metrics(filtered),
-    pending = filtered.filter((r) => r.moderation === "Pendente").length;
+    m = metrics(rows);
+  const currentMonth = month.format(new Date());
+  const monthlyCount = rows.filter(
+    (report) => month.format(new Date(report.created_at)) === currentMonth,
+  ).length;
   return (
     <div className="page admin-page">
       <PageHeading
@@ -335,27 +461,40 @@ function AdminContent() {
         title="Painel administrativo"
         text="Cada relato merece atenção. Analise, publique e acompanhe."
       />
-      <Filters filters={f} setFilters={setF} admin />
       <ErrorMessage error={error} />
       <div className="admin-stats">
         {[
-          [ClipboardList, m.total, "Relatos filtrados"],
-          [Clock, pending, "Aguardando triagem"],
-          [MapPin, m.progress, "Em andamento"],
-          [Check, m.resolved, "Resolvidos"],
-        ].map(([Icon, n, title]) => (
-          <div className="panel" key={title}>
+          [TriangleAlert, m.total, "Total de ocorrências", "#dc101b"],
+          [Check, m.resolved, "Resolvidas", "#087a56"],
+          [Clock, m.analysis, "Em análise", "#b87906"],
+          [ChartColumn, monthlyCount, "Este mês", "#9333ea"],
+        ].map(([Icon, n, title, color]) => (
+          <div
+            className="panel"
+            key={title}
+            style={{ "--metric-color": color }}
+          >
             <Icon />
-            <strong>{n}</strong>
+            <strong>
+              {loading || error ? "—" : n.toLocaleString("pt-BR")}
+            </strong>
             <span>{title}</span>
           </div>
         ))}
       </div>
       <div className="chart-grid">
-        <Chart title="Por categoria" rows={filtered} field="category" />
-        <Chart title="Por bairro" rows={filtered} field="neighborhood" />
-        <Chart title="Registros por dia" rows={filtered} field="created_at" />
+        <Chart
+          title="Problemas por categoria"
+          rows={filtered}
+          field="category"
+        />
+        <Chart
+          title="Bairros com mais registros"
+          rows={filtered}
+          field="neighborhood"
+        />
       </div>
+      <Filters filters={f} setFilters={setF} admin />
       <section className="panel triage">
         <div className="section-title">
           <h2>Fila de triagem</h2>

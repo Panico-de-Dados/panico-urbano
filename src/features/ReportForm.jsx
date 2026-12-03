@@ -15,6 +15,7 @@ import { categories, validateReport, validatePhoto } from "../domain";
 import { PageHeading, ErrorMessage } from "../components/Common";
 import UrbanMap from "../components/Map";
 const KEY = "pu-draft-v1";
+const MAX_SOURCE_PHOTO_MB = 10;
 function initial() {
   try {
     const old = JSON.parse(localStorage.getItem(KEY));
@@ -56,11 +57,9 @@ export default function ReportForm() {
     setDraft((d) => ({ ...d, [key]: value }));
     setErrors((e) => ({ ...e, [key]: null }));
   }
-  async function photo(e) {
-    const file = e.target.files[0];
-    e.target.value = "";
-    if (!file) return;
-    const issue = validatePhoto(file);
+  async function photo(file) {
+    if (!file || photoBusy) return;
+    const issue = validatePhoto(file, MAX_SOURCE_PHOTO_MB);
     if (issue) {
       setErrors((x) => ({ ...x, photo: issue }));
       return;
@@ -76,11 +75,19 @@ export default function ReportForm() {
         .getContext("2d")
         .drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       bitmap.close();
-      change("photo", canvas.toDataURL("image/jpeg", 0.82));
+      const jpeg = canvas.toDataURL("image/jpeg", 0.82);
+      const encoded = jpeg.slice(jpeg.indexOf(",") + 1);
+      const size = atob(encoded).length;
+      const storageIssue = validatePhoto({ type: "image/jpeg", size });
+      if (storageIssue) {
+        setErrors((current) => ({ ...current, photo: storageIssue }));
+        return;
+      }
+      change("photo", jpeg);
     } catch {
       setErrors((x) => ({
         ...x,
-        photo: "Não foi possível abrir a imagem. Escolha uma foto v?lida.",
+        photo: "Não foi possível abrir a imagem. Escolha uma foto válida.",
       }));
     } finally {
       setPhotoBusy(false);
@@ -145,7 +152,7 @@ export default function ReportForm() {
       <PageHeading
         eyebrow="UM RELATO. UM PRIMEIRO PASSO."
         title="Registrar ocorrência"
-        text="Conte o que você encontrou. Vamos dar visibilidade ao problema."
+        text="Informe o problema encontrado na sua cidade."
       />
       <div className="stepper">
         <span className={step === 1 ? "active" : "complete"}>
@@ -158,13 +165,20 @@ export default function ReportForm() {
       </div>
       <ErrorMessage error={error} />
       {step === 1 ? (
-        <form onSubmit={review} noValidate>
+        <form className="report-entry" onSubmit={review} noValidate>
           <div className="form-layout">
             <section className="panel">
               <h2>
                 <Camera size={20} />O que aconteceu?
               </h2>
-              <label className="upload-zone">
+              <label
+                className="upload-zone"
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  void photo(event.dataTransfer.files[0]);
+                }}
+              >
                 {draft.photo ? (
                   <img src={draft.photo} alt="Prévia da foto escolhida" />
                 ) : (
@@ -173,11 +187,9 @@ export default function ReportForm() {
                     <strong>
                       {photoBusy
                         ? "Preparando imagem…"
-                        : "Adicione uma foto do problema"}
+                        : "Arraste uma foto ou clique para selecionar"}
                     </strong>
-                    <span>
-                      Clique para selecionar · JPG, PNG ou WebP · até 5 MB
-                    </span>
+                    <span>JPG, PNG ou WebP · até {MAX_SOURCE_PHOTO_MB} MB</span>
                   </>
                 )}
                 <input
@@ -185,7 +197,10 @@ export default function ReportForm() {
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   disabled={photoBusy}
-                  onChange={photo}
+                  onChange={(event) => {
+                    void photo(event.target.files[0]);
+                    event.target.value = "";
+                  }}
                 />
               </label>
               {draft.photo && (
@@ -247,7 +262,7 @@ export default function ReportForm() {
                 )}
               </label>
               <label>
-                Bairro ou ponto de referência <span>*</span>
+                Endereço, bairro ou ponto de referência <span>*</span>
                 <input
                   maxLength={160}
                   placeholder="Ex.: Centro, próximo ao mercado"
@@ -290,14 +305,20 @@ export default function ReportForm() {
                 Evite incluir rostos, placas e dados pessoais. A foto e a
                 descrição serão públicas se o relato for aprovado.
               </p>
+              <div className="location-action">
+                <button
+                  className="btn primary"
+                  disabled={photoBusy}
+                  type="submit"
+                >
+                  <ClipboardCheck size={19} />
+                  Revisar ocorrência
+                </button>
+              </div>
             </section>
           </div>
           <div className="form-actions">
             <span>* Campos obrigatórios · Rascunho salvo neste navegador</span>
-            <button className="btn primary" disabled={photoBusy} type="submit">
-              <ClipboardCheck size={19} />
-              Revisar ocorrência
-            </button>
           </div>
         </form>
       ) : (

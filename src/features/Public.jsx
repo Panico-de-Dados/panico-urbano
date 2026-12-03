@@ -1,14 +1,12 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  ArrowRight,
+  Building2,
   Megaphone,
-  MapPin,
   Search,
   Plus,
   ShieldCheck,
-  MousePointer2,
-  ClipboardCheck,
-  HeartHandshake,
   SlidersHorizontal,
 } from "lucide-react";
 import { useApp, useReports } from "../App";
@@ -21,7 +19,7 @@ import {
   Empty,
 } from "../components/Common";
 import UrbanMap from "../components/Map";
-import { categories, statuses, filterReports } from "../domain";
+import { categories, statuses, filterReports, statusClass } from "../domain";
 export function Home() {
   const { rows, loading, error } = useReports();
   return (
@@ -29,9 +27,6 @@ export function Home() {
       <section className="hero">
         <div className="hero-image" />
         <div className="hero-copy">
-          <span className="hero-kicker">
-            <span /> JUNTOS POR UMA CIDADE MELHOR
-          </span>
           <h1>
             PÂNICO <em>URBANO</em>
           </h1>
@@ -40,47 +35,47 @@ export function Home() {
             <br />a <span>tecnologia</span> entra em ação.
           </h2>
           <p>
-            Um olhar atento transforma a cidade.
-            <br />
-            Registre, acompanhe e faça parte da mudança.
+            Registre problemas urbanos, acompanhe o andamento e ajude a
+            construir uma cidade melhor para todos!
           </p>
           <Link to="/registrar" className="btn primary hero-cta">
             <Megaphone size={20} />
             Registrar ocorrência
+            <ArrowRight size={17} />
           </Link>
         </div>
         <span className="image-caption">
-          Paisagem urbana ilustrativa · São Paulo, SP
+          São Paulo, SP ·{" "}
+          <a href="https://commons.wikimedia.org/wiki/File:Ponte_estaiada_Octavio_Frias_-_Sao_Paulo.jpg">
+            Marcosleal
+          </a>{" "}
+          ·{" "}
+          <a href="https://creativecommons.org/licenses/by-sa/3.0/">
+            CC BY-SA 3.0
+          </a>
         </span>
-        <div className="hero-bottom">
-          <span>
-            <MapPin size={15} />
-            Uma iniciativa para Sorocaba
-          </span>
-          <span>CONEXÃO QUE TRANSFORMA</span>
-        </div>
+        <Stats rows={rows} loading={loading || Boolean(error)} />
       </section>
       <div className="home-content">
-        <Stats rows={rows} />
         <ErrorMessage error={error} />
         <div className="home-grid">
           <section>
             <div className="section-title">
               <h2>Problemas recentes</h2>
-              <Link className="text-link" to="/mapa">
-                Ver todas
+              <Link className="btn secondary small" to="/mapa">
+                Ver todos <ArrowRight size={14} />
               </Link>
             </div>
-            <p className="section-description">
-              O que está acontecendo na nossa cidade.
-            </p>
             {loading ? (
               <Loading />
             ) : rows.length ? (
               <div className="cards-grid">
-                {rows.slice(0, 4).map((r) => (
-                  <ReportCard key={r.id} report={r} />
-                ))}
+                {[...rows]
+                  .sort((a, b) => b.created_at.localeCompare(a.created_at))
+                  .slice(0, 4)
+                  .map((r) => (
+                    <ReportCard key={r.id} report={r} recent />
+                  ))}
               </div>
             ) : (
               <Empty />
@@ -88,84 +83,16 @@ export function Home() {
           </section>
           <section className="home-map">
             <div className="section-title">
-              <h2>No mapa da cidade</h2>
-              <Link className="text-link" to="/mapa">
-                Explorar mapa
+              <h2>Mapa de ocorrências</h2>
+              <Link className="btn secondary small" to="/mapa">
+                Ver mapa completo <ArrowRight size={14} />
               </Link>
             </div>
-            <p className="section-description">
-              Cada ponto é uma oportunidade de mudança.
-            </p>
             <div className="map-panel">
-              <UrbanMap rows={rows} height={316} />
-              <div className="map-legend">
-                <span>
-                  <i className="red-dot" />
-                  Registrado
-                </span>
-                <span>
-                  <i className="yellow-dot" />
-                  Em análise
-                </span>
-                <span>
-                  <i className="blue-dot" />
-                  Em andamento
-                </span>
-                <span>
-                  <i className="green-dot" />
-                  Resolvido
-                </span>
-              </div>
+              <UrbanMap rows={rows} height={234} />
             </div>
           </section>
         </div>
-        <section className="how-section">
-          <div>
-            <span className="eyebrow">
-              PEQUENAS ATITUDES. GRANDES MUDANÇAS.
-            </span>
-            <h2>Sua voz faz a diferença.</h2>
-            <p>Do registro ao acompanhamento, tudo em um só lugar.</p>
-          </div>
-          <div className="how-item">
-            <span>
-              <MousePointer2 />
-            </span>
-            <div>
-              <h3>Registre</h3>
-              <p>
-                Conte o que aconteceu
-                <br />e marque o local.
-              </p>
-            </div>
-          </div>
-          <div className="how-item">
-            <span>
-              <ClipboardCheck />
-            </span>
-            <div>
-              <h3>Acompanhe</h3>
-              <p>
-                Veja a análise e as
-                <br />
-                atualizações da equipe.
-              </p>
-            </div>
-          </div>
-          <div className="how-item">
-            <span>
-              <HeartHandshake />
-            </span>
-            <div>
-              <h3>Transforme</h3>
-              <p>
-                Ajude a dar visibilidade
-                <br />
-                aos problemas da cidade.
-              </p>
-            </div>
-          </div>
-        </section>
         <div className="academic-note">
           <ShieldCheck size={17} />
           <p>
@@ -178,7 +105,12 @@ export function Home() {
     </>
   );
 }
-export function Filters({ filters, setFilters, admin = false }) {
+export function Filters({
+  filters,
+  setFilters,
+  admin = false,
+  withDates = admin,
+}) {
   const set = (key, value) => setFilters((v) => ({ ...v, [key]: value }));
   return (
     <div className="filters">
@@ -229,6 +161,10 @@ export function Filters({ filters, setFilters, admin = false }) {
             value={filters.neighborhood || ""}
             onChange={(e) => set("neighborhood", e.target.value)}
           />
+        </>
+      )}
+      {withDates && (
+        <>
           <label>
             De
             <input
@@ -256,11 +192,71 @@ export function Filters({ filters, setFilters, admin = false }) {
     </div>
   );
 }
+const statusLabels = {
+  Registrado: "Abertos",
+  "Em análise": "Em análise",
+  "Em andamento": "Em andamento",
+  Resolvido: "Resolvidos",
+};
+
+function StatusFilters({ filters, setFilters, rows, count = false }) {
+  const totals = count ? filterReports(rows, { ...filters, status: "" }) : [];
+  return (
+    <div
+      className="status-filters"
+      role="group"
+      aria-label="Filtro rápido por status"
+    >
+      {["", ...statuses].map((status) => {
+        const total = status
+          ? totals.filter((row) => row.status === status).length
+          : totals.length;
+        return (
+          <button
+            key={status}
+            type="button"
+            className="btn secondary small"
+            aria-pressed={(filters.status || "") === status}
+            onClick={() => setFilters((current) => ({ ...current, status }))}
+          >
+            {status ? statusLabels[status] : "Todas"}
+            {count && <span>{total}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function distanceFrom(point, origin) {
+  if (!point || !Number.isFinite(point[0]) || !Number.isFinite(point[1]))
+    return Infinity;
+  const radians = Math.PI / 180;
+  const lat = ((point[0] - origin[0]) * radians) / 2;
+  const lng = ((point[1] - origin[1]) * radians) / 2;
+  return (
+    Math.sin(lat) ** 2 +
+    Math.cos(point[0] * radians) *
+      Math.cos(origin[0] * radians) *
+      Math.sin(lng) ** 2
+  );
+}
+
 export function MapPage() {
   const { rows, loading, error } = useReports();
   const [filters, setFilters] = useState({}),
-    [selected, setSelected] = useState(null);
-  const filtered = useMemo(() => filterReports(rows, filters), [rows, filters]);
+    [selected, setSelected] = useState(null),
+    [devicePoint, setDevicePoint] = useState(null);
+  const filtered = useMemo(() => {
+    const results = filterReports(rows, filters);
+    return devicePoint
+      ? results.sort(
+          (a, b) =>
+            distanceFrom(a.point, devicePoint) -
+            distanceFrom(b.point, devicePoint),
+        )
+      : results;
+  }, [rows, filters, devicePoint]);
   const active = filtered.find((r) => r.id === selected?.id);
   return (
     <div className="page">
@@ -274,13 +270,19 @@ export function MapPage() {
           Registrar ocorrência
         </Link>
       </PageHeading>
+      <StatusFilters filters={filters} setFilters={setFilters} rows={rows} />
       <Filters filters={filters} setFilters={setFilters} />
       <ErrorMessage error={error} />
       <div className="full-map-layout">
         <section className="map-list">
-          <div className="list-summary">
-            {filtered.length} ocorrências encontradas
-          </div>
+          <h2 className="list-summary">
+            {devicePoint ? "Ocorrências próximas" : "Ocorrências no mapa"}
+          </h2>
+          <p className="muted map-result-count" aria-live="polite">
+            {loading
+              ? "Carregando ocorrências…"
+              : filtered.length + " ocorrências encontradas"}
+          </p>
           {loading ? (
             <Loading />
           ) : filtered.length ? (
@@ -302,12 +304,23 @@ export function MapPage() {
             </Link>
           )}
         </section>
-        <UrbanMap
-          rows={filtered}
-          selected={active}
-          onSelect={setSelected}
-          height={600}
-        />
+        <section className="full-map-region" aria-label="Mapa e legenda">
+          <UrbanMap
+            locateEnabled
+            onLocate={setDevicePoint}
+            rows={filtered}
+            selected={active}
+            onSelect={setSelected}
+            height={600}
+          />
+          <div className="map-page-legend" aria-label="Legenda do mapa">
+            {statuses.map((status) => (
+              <span key={status} className={"badge " + statusClass(status)}>
+                {status}
+              </span>
+            ))}
+          </div>
+        </section>
       </div>
     </div>
   );
@@ -343,7 +356,8 @@ function OwnList() {
           Novo relato
         </Link>
       </PageHeading>
-      <Filters filters={f} setFilters={setF} />
+      <StatusFilters filters={f} setFilters={setF} rows={rows} count />
+      <Filters filters={f} setFilters={setF} withDates />
       <ErrorMessage error={error} />
       {loading ? (
         <Loading />
@@ -351,7 +365,7 @@ function OwnList() {
         <div className="own-grid">
           {filtered.map((r) => (
             <div key={r.id}>
-              <ReportCard report={r} />
+              <ReportCard report={r} owned />
               <p className="moderation-label">
                 Moderação: <strong>{r.moderation}</strong>
               </p>
@@ -369,8 +383,20 @@ function OwnList() {
 }
 const questions = [
   [
+    "O que é o Pânico Urbano?",
+    "Uma plataforma colaborativa para registrar problemas urbanos e acompanhar o andamento de cada ocorrência.",
+  ],
+  [
+    "Preciso criar uma conta?",
+    "Você pode acessar o mapa público sem entrar. Para enviar uma ocorrência e acompanhar relatos privados, entre na sua conta.",
+  ],
+  [
+    "O que significam os status?",
+    "Registrado indica que o relato foi recebido. Em análise indica revisão pela equipe. Em andamento indica que o caso segue em acompanhamento. Resolvido indica que a equipe encerrou o relato.",
+  ],
+  [
     "Como registrar um problema?",
-    "Clique em Registrar ocorrência, preencha os dados e escolha o local no mapa. A foto é opcional. Revise tudo e entre na sua conta para enviar. Seu rascunho · preservado durante o login.",
+    "Clique em Registrar ocorrência, preencha os dados e escolha o local no mapa. A foto é opcional. Revise tudo e entre na sua conta para enviar. Seu rascunho é preservado durante o login.",
   ],
   [
     "Preciso estar no local do problema?",
@@ -382,7 +408,7 @@ const questions = [
   ],
   [
     "Quem atualiza o andamento?",
-    "A equipe do projeto Pânico de Dados registra as mudanças. A plataforma é um TCC e não está integrada ao atendimento municipal. Não h? promessa de execução de reparos pela Prefeitura.",
+    "A equipe do projeto Pânico de Dados registra as mudanças. A plataforma é um TCC e não está integrada ao atendimento municipal. Não há promessa de execução de reparos pela Prefeitura.",
   ],
   [
     "Como acompanho minha ocorrência?",
@@ -397,14 +423,42 @@ const questions = [
     "Relatos publicados mostram os dados do problema, a foto e o histórico público. E-mail, dados de conta, motivo de recusa e notas internas não são exibidos ao público. Evite incluir dados pessoais na descrição ou na foto.",
   ],
 ];
+function ProjectGuide() {
+  const { rows, loading, error } = useReports();
+  return (
+    <>
+      <Stats rows={rows} loading={loading || Boolean(error)} variant="about" />
+      <section className="panel project-guide">
+        <h2>Como funciona</h2>
+        <ol>
+          <li>
+            <strong>Registre</strong>
+            <p>
+              Informe o problema e marque o local. Se quiser, inclua uma foto.
+            </p>
+          </li>
+          <li>
+            <strong>Acompanhe</strong>
+            <p>Consulte o status e o histórico em Minhas ocorrências.</p>
+          </li>
+          <li>
+            <strong>Participe</strong>
+            <p>
+              Consulte o mapa e registre outros problemas urbanos que encontrar.
+            </p>
+          </li>
+        </ol>
+      </section>
+    </>
+  );
+}
+
 export function InfoPage({ faq = false }) {
   return (
     <div className="page info-page">
       <PageHeading
         eyebrow={faq ? "PODEMOS AJUDAR?" : "TECNOLOGIA COM PROPÓSITO"}
-        title={
-          faq ? "Perguntas frequentes" : "Uma cidade melhor começa com a gente."
-        }
+        title={faq ? "Perguntas frequentes" : "Sobre o projeto"}
         text={
           faq
             ? "Tudo o que você precisa saber para participar."
@@ -414,7 +468,7 @@ export function InfoPage({ faq = false }) {
       {faq ? (
         <div className="faq-list">
           {questions.map(([q, a], i) => (
-            <details key={q} open={i === 0}>
+            <details key={q} name="faq-pu" open={i === 0}>
               <summary>{q}</summary>
               <p>{a}</p>
             </details>
@@ -432,6 +486,7 @@ export function InfoPage({ faq = false }) {
               </p>
             </div>
           </div>
+          <ProjectGuide />
           <section className="panel prose">
             <h2>Nosso propósito</h2>
             <p>
@@ -452,7 +507,7 @@ export function InfoPage({ faq = false }) {
             <p>
               A equipe analisa relatos, decide sobre sua publicação e registra o
               andamento. As atualizações representam ações do projeto acadêmico.
-              Não h? integração com atendimento municipal, nem garantia de
+              Não há integração com atendimento municipal, nem garantia de
               reparo pelo poder público.
             </p>
             <h2>Participação responsável</h2>

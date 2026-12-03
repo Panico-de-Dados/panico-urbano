@@ -5,8 +5,8 @@ import {
   TriangleAlert,
   Check,
   LoaderCircle,
-  Activity,
   ImageOff,
+  ArrowRight,
 } from "lucide-react";
 import { date, metrics, statusClass } from "../domain";
 export function Badge({ value }) {
@@ -60,12 +60,29 @@ export function Photo({ report, className = "" }) {
     </div>
   );
 }
-export function ReportCard({ report: r, compact = false, onClick, selected }) {
+function relativeDate(value) {
+  const hours = (Date.now() - new Date(value).getTime()) / 3600000;
+  if (hours < 1) return "Há menos de 1 hora";
+  const formatter = new Intl.RelativeTimeFormat("pt-BR");
+  return hours < 24
+    ? formatter.format(-Math.floor(hours), "hour")
+    : formatter.format(-Math.floor(hours / 24), "day");
+}
+export function ReportCard({
+  report: r,
+  compact = false,
+  onClick,
+  selected,
+  recent = false,
+  owned = false,
+}) {
   if (compact)
     return (
       <button
         className={"list-card " + (selected ? "selected" : "")}
         onClick={onClick}
+        type="button"
+        aria-pressed={Boolean(selected)}
       >
         <Photo report={r} />
         <div>
@@ -74,6 +91,10 @@ export function ReportCard({ report: r, compact = false, onClick, selected }) {
           <p>
             <MapPin size={13} />
             {r.neighborhood}
+          </p>
+          <p>
+            <Clock size={12} />
+            {relativeDate(r.created_at)}
           </p>
           <Badge value={r.status} />
         </div>
@@ -87,35 +108,45 @@ export function ReportCard({ report: r, compact = false, onClick, selected }) {
           <MapPin size={13} />
           {r.category}
         </span>
-        <h3>{r.title}</h3>
-        <p>{r.neighborhood}</p>
+        {!recent && <h3>{r.title}</h3>}
+        {owned && <p>{r.protocol}</p>}
+        <p className="card-address">
+          <MapPin size={13} />
+          {r.neighborhood}
+        </p>
         <div className="card-bottom">
           <span>
             <Clock size={12} />
-            {date(r.created_at).split(",")[0]}
+            {recent
+              ? relativeDate(r.created_at)
+              : date(r.created_at).split(",")[0]}
           </span>
           <Badge value={r.status} />
         </div>
+        {owned && (
+          <span className="text-link">
+            Acompanhar <ArrowRight size={14} />
+          </span>
+        )}
       </div>
     </Link>
   );
 }
-export function Stats({ rows, dark = false }) {
+export function Stats({ rows, loading, variant = "hero" }) {
   const m = metrics(rows);
   return (
-    <div className={"stats " + (dark ? "dark" : "")}>
+    <div className={"stats " + variant + "-stats"} aria-busy={loading}>
       {[
-        [TriangleAlert, m.total, "Ocorrências publicadas", "red"],
+        [TriangleAlert, m.total, "Problemas registrados", "red"],
+        [Check, m.resolved, "Resolvidos", "green"],
         [Clock, m.analysis, "Em análise", "yellow"],
-        [Activity, m.progress, "Em andamento", "blue"],
-        [Check, m.resolved, "Resolvidas", "green"],
       ].map(([Icon, n, label, color]) => (
         <div className="stat" key={label}>
           <span className={"stat-icon " + color}>
             <Icon size={23} />
           </span>
           <div>
-            <strong>{n.toString().padStart(2, "0")}</strong>
+            <strong>{loading ? "—" : n.toLocaleString("pt-BR")}</strong>
             <span>{label}</span>
           </div>
         </div>
@@ -123,11 +154,10 @@ export function Stats({ rows, dark = false }) {
     </div>
   );
 }
-export function PageHeading({ eyebrow, title, text, children }) {
+export function PageHeading({ title, text, children }) {
   return (
     <div className="page-heading">
       <div>
-        <span className="eyebrow">{eyebrow || "PÂNICO URBANO"}</span>
         <h1>{title}</h1>
         {text && <p>{text}</p>}
       </div>

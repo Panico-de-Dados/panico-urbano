@@ -58,6 +58,8 @@ export default function UrbanMap({
   onPoint,
   selected,
   onSelect,
+  onLocate,
+  locateEnabled = false,
   height = 340,
 }) {
   const [device, setDevice] = useState(null),
@@ -72,20 +74,21 @@ export default function UrbanMap({
     setBusy(true);
     navigator.geolocation.getCurrentPosition(
       (p) => {
-        setDevice({
-          point: [p.coords.latitude, p.coords.longitude],
-          accuracy: p.coords.accuracy,
-        });
+        const position = [p.coords.latitude, p.coords.longitude];
+        setDevice({ point: position, accuracy: p.coords.accuracy });
+        onLocate?.(position);
         setGps(
           "Posição do dispositivo: precisão estimada de " +
             Math.round(p.coords.accuracy) +
-            " m. Confirme o pino do problema.",
+            (onPoint ? " m. Confirme o pino do problema." : " m."),
         );
         setBusy(false);
       },
       () => {
         setGps(
-          "Não foi possível acessar o GPS. Clique no mapa ou marque o centro para escolher o local.",
+          onPoint
+            ? "Não foi possível acessar o GPS. Clique no mapa ou marque o centro para escolher o local."
+            : "Não foi possível acessar o GPS. O mapa continua mostrando as ocorrências disponíveis.",
         );
         setBusy(false);
       },
@@ -94,7 +97,7 @@ export default function UrbanMap({
   }
   return (
     <div className="map-component">
-      {onPoint && (
+      {(onPoint || locateEnabled) && (
         <div className="map-tools">
           <button
             type="button"
@@ -105,17 +108,19 @@ export default function UrbanMap({
             <LocateFixed size={17} />
             {busy ? "Localizando…" : "Usar minha localização"}
           </button>
-          <button
-            type="button"
-            className="btn secondary small"
-            onClick={() => {
-              const p = mapRef.current.getCenter();
-              onPoint([p.lat, p.lng]);
-            }}
-          >
-            <Crosshair size={17} />
-            Marcar centro do mapa
-          </button>
+          {onPoint && (
+            <button
+              type="button"
+              className="btn secondary small"
+              onClick={() => {
+                const p = mapRef.current.getCenter();
+                onPoint([p.lat, p.lng]);
+              }}
+            >
+              <Crosshair size={17} />
+              Marcar centro do mapa
+            </button>
+          )}
         </div>
       )}
       {gps && (
@@ -158,7 +163,7 @@ export default function UrbanMap({
             eventHandlers={{ click: () => onSelect?.(r) }}
           >
             <Popup>
-              <strong>{r.title}</strong>
+              <strong>{r.category}</strong>
               <p>
                 {r.neighborhood} · {r.status}
               </p>

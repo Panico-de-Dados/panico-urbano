@@ -5,7 +5,27 @@ export const DEMO = import.meta.env.VITE_DEMO_MODE === "true";
 const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const configured = DEMO || Boolean(url && key);
-export const supabase = !DEMO && url && key ? createClient(url, key) : null;
+const REMEMBER_AUTH = "pu-remember-auth";
+const authStorage = {
+  getItem(key) {
+    return sessionStorage.getItem(key) ?? localStorage.getItem(key);
+  },
+  setItem(key, value) {
+    const remember = sessionStorage.getItem(REMEMBER_AUTH) !== "false";
+    const chosen = remember ? localStorage : sessionStorage;
+    const other = remember ? sessionStorage : localStorage;
+    chosen.setItem(key, value);
+    other.removeItem(key);
+  },
+  removeItem(key) {
+    sessionStorage.removeItem(key);
+    localStorage.removeItem(key);
+  },
+};
+export const supabase =
+  !DEMO && url && key
+    ? createClient(url, key, { auth: { storage: authStorage } })
+    : null;
 const DB = "pu-demo-v1",
   SESSION = "pu-session-v1";
 const read = () =>
@@ -41,7 +61,7 @@ async function photos(rows) {
 }
 export const repository = {
   async session() {
-    if (DEMO) return JSON.parse(localStorage.getItem(SESSION) || "null");
+    if (DEMO) return JSON.parse(authStorage.getItem(SESSION) || "null");
     if (!supabase) return null;
     const { data, error } = await supabase.auth.getSession();
     check(error);
@@ -57,10 +77,33 @@ export const repository = {
   async demoLogin(role) {
     if (!DEMO) throw Error("Demonstração desativada.");
     const u = role === "admin" ? demoAdmin : demoCitizen;
-    localStorage.setItem(SESSION, JSON.stringify(u));
+    sessionStorage.setItem(REMEMBER_AUTH, "true");
+    authStorage.setItem(SESSION, JSON.stringify(u));
     return u;
   },
-  async auth(mode, { email, password, name }) {
+  async googleAuth({ back, remember }) {
+    if (DEMO || !supabase)
+      throw Error("O Google está disponível no ambiente conectado.");
+    sessionStorage.setItem(REMEMBER_AUTH, String(remember));
+    const callback = new URL("/conta", location.origin);
+    callback.searchParams.set("modo", "google");
+    callback.searchParams.set("retorno", back);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: callback.href },
+    });
+    check(error);
+  },
+  async auth(
+    mode,
+    { email, password, name, phone, acceptedTerms, remember = true },
+  ) {
+    if (mode === "signup" && !acceptedTerms) {
+      throw Error("Aceite os termos para criar a conta.");
+    }
+    if (mode === "login" || mode === "signup") {
+      sessionStorage.setItem(REMEMBER_AUTH, String(remember));
+    }
     if (DEMO) {
       if (mode === "recover")
         return {
@@ -72,13 +115,14 @@ export const repository = {
           id: "demo-" + email.toLowerCase(),
           email,
           name,
+          ...(phone ? { phone } : {}),
           role: "citizen",
         };
-        localStorage.setItem(SESSION, JSON.stringify(user));
+        authStorage.setItem(SESSION, JSON.stringify(user));
         return { user };
       }
-      const user = await this.demoLogin("citizen");
-      return { user };
+      authStorage.setItem(SESSION, JSON.stringify(demoCitizen));
+      return { user: demoCitizen };
     }
     if (mode === "recover") {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -101,7 +145,7 @@ export const repository = {
             email,
             password,
             options: {
-              data: { name },
+              data: { name, ...(phone ? { phone } : {}), accepted_terms: true },
               emailRedirectTo: location.origin + "/registrar",
             },
           })
@@ -115,7 +159,7 @@ export const repository = {
     return { user: await this.session() };
   },
   async logout() {
-    if (DEMO) localStorage.removeItem(SESSION);
+    if (DEMO) authStorage.removeItem(SESSION);
     else {
       const { error } = await supabase.auth.signOut();
       check(error);

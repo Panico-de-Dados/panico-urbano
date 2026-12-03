@@ -21,17 +21,17 @@ Abra o endereço mostrado no terminal. O arquivo .env.demo ativa explicitamente 
 
 Projeto desta implementação: **panico-urbano**, ref **pfllltukdzinwrdbfnlt**. A migração inicial já foi aplicada; não reaplique manualmente no mesmo projeto. Para novo projeto, execute supabase/migrations/20261201171552_initial_schema.sql pelo SQL Editor ou CLI.
 
-Copie .env.example para .env (no PowerShell: Copy-Item .env.example .env) e configure:
+Copie .env.example para .env.local (no PowerShell: Copy-Item .env.example .env.local) e configure com a URL e a chave publicável do projeto:
 
 ```dotenv
 VITE_DEMO_MODE=false
-VITE_SUPABASE_URL=https://SEU-PROJETO.supabase.co
+VITE_SUPABASE_URL=https://pfllltukdzinwrdbfnlt.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 ```
 
 Execute npm run dev. Configuração ausente exibe instruções; não há fallback silencioso para demo. Nunca use secret/service_role em VITE_. Os atalhos de demonstração ficam desativados no ambiente conectado.
 
-**Authentication → URL Configuration**: configure Site URL para a URL publicada e permita https://panico-urbano.vercel.app/** e http://127.0.0.1:5173/** em Redirect URLs. Essa configuração não é editável pela integração disponível e precisa ser conferida no Dashboard. E-mails externos de confirmação e recuperação exigem SMTP/limites adequados. Não desative confirmação para contornar entrega.
+**Authentication → URL Configuration**: configure Site URL para a URL publicada e permita https://panico-urbano.vercel.app/** e http://127.0.0.1:5173/** em Redirect URLs. Se for usar a prévia conectada na porta 5177 para cadastro ou recuperação de senha, permita também http://127.0.0.1:5177/**. Essa configuração não é editável pela integração disponível e precisa ser conferida no Dashboard. E-mails externos de confirmação e recuperação exigem SMTP/limites adequados. Não desative confirmação para contornar entrega.
 
 ## Primeiro administrador
 

@@ -1,13 +1,80 @@
 import { useState } from "react";
-import { Link, useSearchParams, useNavigate } from "react-router-dom";
-import { LogIn, ShieldCheck, UserRound, LockKeyhole } from "lucide-react";
+import { Link, Navigate, useSearchParams, useNavigate } from "react-router-dom";
+import {
+  ArrowLeft,
+  LogIn,
+  ShieldCheck,
+  UserRound,
+  LockKeyhole,
+  Eye,
+  EyeOff,
+  Mail,
+  Phone,
+} from "lucide-react";
 import { repository, DEMO } from "../data/repository";
 import { useApp } from "../App";
 import { ErrorMessage } from "../components/Common";
+function PasswordField({ label, value, onChange, login = false }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <label>
+      {label}
+      <div className="auth-input">
+        <LockKeyhole size={17} aria-hidden="true" />
+        <input
+          required
+          type={visible ? "text" : "password"}
+          minLength={login ? undefined : 8}
+          autoComplete={login ? "current-password" : "new-password"}
+          aria-label={label}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible(!visible)}
+          aria-label={(visible ? "Ocultar " : "Mostrar ") + label.toLowerCase()}
+        >
+          {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+        </button>
+      </div>
+    </label>
+  );
+}
+
+function AccountTerms({ accepted, onChange }) {
+  return (
+    <div>
+      <label className="account-check">
+        <input
+          type="checkbox"
+          required
+          checked={accepted}
+          onChange={(event) => onChange(event.target.checked)}
+        />
+        <span>Li e aceito os Termos de Uso e a Política de Privacidade.</span>
+      </label>
+      <details className="account-terms">
+        <summary>Termos de Uso e Política de Privacidade</summary>
+        <p>
+          Use a conta para registrar e acompanhar ocorrências urbanas. Envie
+          apenas informações pertinentes ao relato e evite incluir dados
+          pessoais de terceiros.
+        </p>
+        <p>
+          Nome, e-mail e telefone opcional são usados para cadastro e
+          identificação da conta. O acesso é autenticado pelo Supabase. Ao
+          escolher o Google, a autenticação também passa por esse provedor.
+          Ocorrências aprovadas pela equipe podem ser publicadas no mapa.
+        </p>
+      </details>
+    </div>
+  );
+}
 export default function Account() {
   const [params] = useSearchParams(),
     navigate = useNavigate();
-  const { setUser } = useApp();
+  const { user, setUser } = useApp();
   const mode =
     { cadastro: "signup", recuperar: "recover", senha: "password" }[
       params.get("modo")
@@ -15,21 +82,72 @@ export default function Account() {
   const [name, setName] = useState(""),
     [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
+    [confirmation, setConfirmation] = useState(""),
+    [phone, setPhone] = useState(""),
+    [accepted, setAccepted] = useState(false),
+    [remember, setRemember] = useState(true),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [message, setMessage] = useState("");
   const requested = params.get("retorno");
   const back =
-    requested?.startsWith("/") && !requested.startsWith("//")
+    requested?.startsWith("/") && !/^\/[\\/]/.test(requested)
       ? requested
       : "/minhas";
+  const signup = mode === "signup";
+  const login = mode === "login";
+  const returnQuery = encodeURIComponent(back);
+  const googleMode = params.get("modo") === "google";
+  const oauthError =
+    params.get("error") ||
+    new URLSearchParams(location.hash.slice(1)).get("error");
+  if (googleMode && user && !oauthError) return <Navigate to={back} replace />;
+  async function google() {
+    if (busy) return;
+    setError("");
+    if (signup && !accepted) {
+      setError("Aceite os termos para criar a conta com o Google.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await repository.googleAuth({ back, remember: signup || remember });
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  }
   async function submit(e) {
     e.preventDefault();
-    setBusy(true);
+    if (busy) return;
     setError("");
     setMessage("");
+    const phoneInput = phone.trim();
+    const phoneDigits = phoneInput.replace(/\D/g, "");
+    if (signup && password !== confirmation) {
+      setError("As senhas precisam ser iguais.");
+      return;
+    }
+    if (
+      signup &&
+      phoneInput &&
+      (!/^\+?[\d ().-]+$/.test(phoneInput) ||
+        phoneDigits.length < 10 ||
+        phoneDigits.length > 15)
+    ) {
+      setError("Informe um telefone válido.");
+      return;
+    }
+    setBusy(true);
     try {
-      const result = await repository.auth(mode, { email, password, name });
+      const result = await repository.auth(mode, {
+        email: email.trim(),
+        password,
+        name: name.trim(),
+        phone: signup ? phoneInput : "",
+        acceptedTerms: signup && accepted,
+        remember: !login || remember,
+      });
       if (result.user) {
         setUser(result.user);
         navigate(back);
@@ -55,26 +173,27 @@ export default function Account() {
   return (
     <div className="account-page">
       <div className="account-intro">
-        <span className="eyebrow">SUA CIDADE. SUA PARTICIPAÇÃO.</span>
+        <img src="/brand.svg" width="72" height="84" alt="" />
         <h1>
-          Vamos fazer
-          <br />a diferença<span> juntos.</span>
+          PÂNICO <span>URBANO</span>
         </h1>
-        <p>Um relato pode ser o primeiro passo para uma cidade melhor.</p>
-        <div>
-          <ShieldCheck />
-          Seus relatos, organizados e acompanhados em um só lugar.
-        </div>
       </div>
       <section className="account-card">
-        <div className="account-icon">
-          <LockKeyhole />
-        </div>
+        <Link className="back-link" to={requested ? back : "/"}>
+          <ArrowLeft size={16} /> Voltar
+        </Link>
+        <img
+          className="account-mobile-mark"
+          src="/brand.svg"
+          alt="Pânico Urbano"
+          width="34"
+          height="40"
+        />
         <h2>
           {
             {
-              login: "Que bom ter você aqui.",
-              signup: "Faça parte da mudança.",
+              login: "Entrar",
+              signup: "Criar conta",
               recover: "Recupere seu acesso.",
               password: "Escolha uma nova senha.",
             }[mode]
@@ -91,7 +210,14 @@ export default function Account() {
           }
         </p>
         <form onSubmit={submit}>
-          <ErrorMessage error={error} />
+          <ErrorMessage
+            error={
+              error ||
+              (googleMode && oauthError
+                ? "Não foi possível entrar com o Google. Tente novamente."
+                : "")
+            }
+          />
           {message && (
             <div className="success-message" role="status">
               {message}
@@ -99,7 +225,7 @@ export default function Account() {
           )}
           {mode === "signup" && (
             <label>
-              Nome
+              Nome completo
               <input
                 required
                 minLength={2}
@@ -113,36 +239,70 @@ export default function Account() {
           {mode !== "password" && (
             <label>
               E-mail
-              <input
-                required
-                type="email"
-                autoComplete="email"
-                placeholder="voce@exemplo.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
+              <div className="auth-input">
+                <Mail size={17} aria-hidden="true" />
+                <input
+                  required
+                  type="email"
+                  autoComplete="email"
+                  placeholder="voce@exemplo.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
             </label>
           )}
-          {!["recover"].includes(mode) && (
+          {signup && (
             <label>
-              Senha
-              <input
-                required
-                type="password"
-                minLength={8}
-                autoComplete={
-                  mode === "login" ? "current-password" : "new-password"
-                }
-                placeholder="Pelo menos 8 caracteres"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
+              Telefone (opcional)
+              <div className="auth-input">
+                <Phone size={17} aria-hidden="true" />
+                <input
+                  type="tel"
+                  autoComplete="tel"
+                  maxLength={24}
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                />
+              </div>
             </label>
           )}
-          {mode === "login" && (
-            <Link className="text-link" to="/conta?modo=recuperar">
-              Esqueci minha senha
-            </Link>
+          {mode !== "recover" && (
+            <PasswordField
+              key={mode}
+              label="Senha"
+              value={password}
+              onChange={setPassword}
+              login={login}
+            />
+          )}
+          {signup && (
+            <>
+              <PasswordField
+                label="Confirmar senha"
+                value={confirmation}
+                onChange={setConfirmation}
+              />
+              <AccountTerms accepted={accepted} onChange={setAccepted} />
+            </>
+          )}
+          {login && (
+            <div className="account-login-options">
+              <label className="account-check">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(event) => setRemember(event.target.checked)}
+                />
+                <span>Lembrar de mim</span>
+              </label>
+              <Link
+                className="text-link"
+                to={"/conta?modo=recuperar&retorno=" + returnQuery}
+              >
+                Esqueci minha senha
+              </Link>
+            </div>
           )}
           <button disabled={busy} className="btn primary full" type="submit">
             <LogIn size={18} />
@@ -156,6 +316,16 @@ export default function Account() {
                 }[mode]}
           </button>
         </form>
+        {(login || signup) && (
+          <button
+            disabled={busy}
+            className="btn secondary full account-google"
+            type="button"
+            onClick={google}
+          >
+            {signup ? "Cadastrar com Google" : "Continuar com Google"}
+          </button>
+        )}
         <p className="account-switch">
           {mode === "login" ? (
             <>
