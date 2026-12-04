@@ -68,6 +68,7 @@ test("percurso cidadão, falha, publicação e acompanhamento", async ({
   await expect(page.getByRole("button", { name: /Buraco na Rua da Penha/ })).toBeVisible();
   await page.goto("/registrar");
   await expect(page).toHaveURL(/modo=cadastro/);
+  await expect(page.getByText("Demonstração local.", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Entrar como equipe|Entrar como cidadão/ })).toHaveCount(0);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByRole("button", { name: "Ativar tema claro" }).click();

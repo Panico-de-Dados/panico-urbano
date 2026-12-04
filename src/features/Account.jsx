@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useSearchParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
+  Info,
   LogIn,
   LockKeyhole,
   Eye,
@@ -195,6 +196,16 @@ export default function Account() {
             }[mode]
           }
         </p>
+        {DEMO && (
+          <div className="info-box">
+            <Info size={19} aria-hidden="true" />
+            <p>
+              <strong>Demonstração local.</strong> Use dados fictícios. A conta
+              fica neste navegador, sem sincronização com o Supabase ou acesso
+              à equipe administrativa.
+            </p>
+          </div>
+        )}
         <form onSubmit={submit}>
           <ErrorMessage
             error={
@@ -329,9 +340,6 @@ export default function Account() {
             </Link>
           )}
         </p>
-        {DEMO && (
-          <p className="muted">Use dados fictícios na demonstração. A conta fica neste navegador.</p>
-        )}
       </section>
     </div>
   );
