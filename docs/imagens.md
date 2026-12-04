@@ -12,4 +12,4 @@ Baixadas em 01/12/2026. **Ilustrativas**, não evidências dos problemas fictíc
 
 Pexels License: https://www.pexels.com/license/. Pothole: domínio público conforme declaração da página. Fotografia de poste iluminado e tubulação com água ilustram categorias, não comprovam falhas. Arquivos locais em public/images. Marca composta em código com Lucide (ISC). OpenStreetMap contributors: https://www.openstreetmap.org/copyright; atribuição visível em todos os mapas.
 
-O banner inicial usa a fotografia noturna [Ponte Estaiada Octavio Frias – São Paulo](https://commons.wikimedia.org/wiki/File:Ponte_estaiada_Octavio_Frias_-_Sao_Paulo.jpg), de Marcosleal, sob [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). O navegador aplica enquadramento e sobreposição. A versão de 1.280 px está em public/images/ponte-estaiada-noite.jpg.
+O banner inicial usa a [vista panorâmica de Sorocaba](https://commons.wikimedia.org/wiki/File:Sorocaba_view_flat1.jpg), de Setheus, em domínio público. O navegador aplica enquadramento e sobreposição. A foto está em `public/images/sorocaba.jpg`.

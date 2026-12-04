@@ -45,14 +45,11 @@ export function Home() {
           </Link>
         </div>
         <span className="image-caption">
-          São Paulo, SP ·{" "}
-          <a href="https://commons.wikimedia.org/wiki/File:Ponte_estaiada_Octavio_Frias_-_Sao_Paulo.jpg">
-            Marcosleal
+          Sorocaba, SP ·{" "}
+          <a href="https://commons.wikimedia.org/wiki/File:Sorocaba_view_flat1.jpg">
+            Setheus
           </a>{" "}
-          ·{" "}
-          <a href="https://creativecommons.org/licenses/by-sa/3.0/">
-            CC BY-SA 3.0
-          </a>
+          · Domínio público
         </span>
         <Stats rows={rows} loading={loading || Boolean(error)} />
       </section>
