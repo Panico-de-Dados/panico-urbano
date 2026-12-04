@@ -92,7 +92,10 @@ test("percurso cidadão, falha, publicação e acompanhamento", async ({
   await expect(page.getByText("Selecione uma categoria.")).toBeVisible();
   await fill(page);
   await expect(page.getByTestId("point-address")).toHaveText("Rua Quinze de Novembro, Sorocaba, São Paulo");
-  await page.getByRole("button", { name: "Usar endereço sugerido" }).click();
+  await page.getByRole("button", { name: "Usar sugestão", exact: true }).click();
+  await expect(page.getByLabel("Bairro ou ponto", { exact: false })).toHaveValue(
+    "Rua Quinze de Novembro, Sorocaba, São Paulo",
+  );
   await page.getByRole("checkbox", { name: "Publicar sem mostrar meu nome" }).check();
   await page
     .getByLabel("Foto do problema")

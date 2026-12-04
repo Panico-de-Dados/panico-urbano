@@ -308,18 +308,21 @@ export default function ReportForm() {
                   <small className="field-error">{errors.neighborhood}</small>
                 )}
               </label>
+              {suggestedAddress && suggestedAddress !== draft.neighborhood && (
+                <button
+                  type="button"
+                  className="btn secondary small"
+                  onClick={() => change("neighborhood", suggestedAddress)}
+                >
+                  Usar sugestão
+                </button>
+              )}
               <label className="account-check">
                 <input type="checkbox" checked={Boolean(draft.anonymous)}
                   onChange={(event) => change("anonymous", event.target.checked)} />
                 <span>Publicar sem mostrar meu nome</span>
               </label>
               <p className="privacy-hint">A equipe administrativa ainda poderá identificar sua conta.</p>
-              {suggestedAddress && suggestedAddress !== draft.neighborhood && (
-                <button type="button" className="btn secondary small"
-                  onClick={() => change("neighborhood", suggestedAddress)}>
-                  Usar endereço sugerido
-                </button>
-              )}
             </section>
             <section className="panel location-panel">
               <h2>
