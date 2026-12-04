@@ -344,12 +344,13 @@ export function MyReports() {
 function OwnList() {
   const { rows, loading, error } = useReports("mine");
   const [f, setF] = useState({});
+  const { refresh } = useApp();
   const filtered = filterReports(rows, f);
   return (
     <div className="page">
       <PageHeading
         title="Minhas ocorrências"
-        text="Cada relato tem uma história. Acompanhe a sua por aqui."
+        text="Consulte o protocolo, a situação e o histórico dos seus relatos."
       >
         <Link className="btn primary" to="/registrar">
           <Plus size={18} />
@@ -358,10 +359,16 @@ function OwnList() {
       </PageHeading>
       <StatusFilters filters={f} setFilters={setF} rows={rows} count />
       <Filters filters={f} setFilters={setF} withDates />
+      <div className="section-title">
+        <span role="status">{loading || error ? "" : filtered.length + " de " + rows.length + " ocorrências"}</span>
+        <button type="button" className="btn secondary small" onClick={refresh} disabled={loading}>
+          Atualizar ocorrências
+        </button>
+      </div>
       <ErrorMessage error={error} />
       {loading ? (
         <Loading />
-      ) : filtered.length ? (
+      ) : error ? null : filtered.length ? (
         <div className="own-grid">
           {filtered.map((r) => (
             <div key={r.id}>
@@ -374,8 +381,8 @@ function OwnList() {
         </div>
       ) : (
         <Empty
-          title="Nenhum relato por aqui"
-          text="Registre uma ocorrência ou ajuste os filtros para começar."
+          title={rows.length ? "Nenhum relato corresponde aos filtros" : "Você ainda não registrou ocorrências"}
+          text={rows.length ? "Altere os filtros para consultar outros relatos." : "Use Novo relato para registrar sua primeira ocorrência."}
         />
       )}
     </div>

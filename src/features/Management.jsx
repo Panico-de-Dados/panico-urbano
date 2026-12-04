@@ -34,6 +34,7 @@ import {
 import UrbanMap from "../components/Map";
 import { Filters } from "./Public";
 export function Detail() {
+  const fromMine = useLocation().state?.fromMine;
   const { id } = useParams(),
     { user, revision } = useApp();
   const [r, setR] = useState(null),
@@ -97,10 +98,10 @@ export function Detail() {
     <div className="page detail-page">
       <Link
         className="back-link"
-        to={user?.role === "admin" ? "/admin" : "/mapa"}
+        to={fromMine ? "/minhas" : user?.role === "admin" ? "/admin" : "/mapa"}
       >
         <ChevronLeft size={17} />
-        Voltar para {user?.role === "admin" ? "a triagem" : "o mapa"}
+        Voltar para {fromMine ? "Minhas ocorrências" : user?.role === "admin" ? "a triagem" : "o mapa"}
       </Link>
       <PageHeading title="Acompanhamento da ocorrência" />
       <div className="detail-layout">

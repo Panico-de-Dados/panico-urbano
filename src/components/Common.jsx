@@ -101,7 +101,7 @@ export function ReportCard({
       </button>
     );
   return (
-    <Link className="report-card" to={"/ocorrencias/" + r.id}>
+    <Link className="report-card" to={"/ocorrencias/" + r.id} state={owned ? { fromMine: true } : undefined}>
       <Photo report={r} />
       <div className="card-body">
         <span className="category">
