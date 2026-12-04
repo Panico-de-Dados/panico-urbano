@@ -3079,3 +3079,69 @@ td small {
     padding: 10px 8px;
   }
 }
+
+/* Color schemes */
+:root {
+  color: var(--text);
+  background: var(--bg);
+  color-scheme: light;
+  --bg: #f1f3f8;
+  --surface: #fff;
+  --text: #222936;
+  --muted: #525e70;
+  --line: #d4dbe6;
+  --red: #bd1727;
+  --tint: #f5f7fb;
+  --shadow: 0 6px 22px #22304a0d;
+  --info-bg: #eef4ff;
+  --info-text: #294b7b;
+  --info-line: #cadbf6;
+  --success-bg: #e5f6eb;
+  --success-text: #116041;
+  --error-bg: #fff0f1;
+  --error-text: #9d2433;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #11151c;
+  --surface: #1c222c;
+  --text: #edf0f6;
+  --muted: #aeb9ca;
+  --line: #384354;
+  --red: #ff737d;
+  --tint: #252e3b;
+  --shadow: 0 8px 24px #0003;
+  --info-bg: #1f3049;
+  --info-text: #c5dcff;
+  --info-line: #3e5778;
+  --success-bg: #173b31;
+  --success-text: #a1edcb;
+  --error-bg: #472733;
+  --error-text: #ffc2cb;
+}
+.btn.primary { background: #ba1928; color: #fff; }
+.btn.primary:hover { background: #9f1522; }
+.muted, .map-hint, .footer, .field-hint, .upload-zone span,
+.account-card input::placeholder, .report-entry input::placeholder,
+.report-entry textarea::placeholder { color: var(--muted); }
+.upload-zone, .no-photo { background: var(--tint); border-color: var(--line); color: var(--muted); }
+.info-box, .map-notice { background: var(--info-bg); border-color: var(--info-line); color: var(--info-text); }
+.error-message, .field-error { color: var(--error-text); }
+.error-message { background: var(--error-bg); border-color: var(--error-text); }
+.success-message { background: var(--success-bg); color: var(--success-text); border-color: var(--success-text); }
+[data-theme="light"] :is(.sidebar, .mobile-header, .app-main:not(.home-shell) .topbar) {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--line);
+}
+[data-theme="light"] :is(.mobile-header a, .mobile-header button, .sidebar .brand, .sidebar nav a:not(.active), .sidebar .outline, .app-main:not(.home-shell) .theme-button) {
+  color: var(--text);
+}
+[data-theme="light"] .sidebar :is(.sidebar-rule, .outline) { border-color: var(--line); }
+[data-theme="light"] .sidebar nav a:not(.active):hover { background: var(--tint); }
+[data-theme="light"] .app-main:not(.home-shell) .theme-button { background: var(--tint); border-color: var(--line); }
+[data-theme="dark"] .badge.registered { background: var(--error-bg); color: var(--error-text); border-color: #754555; }
+[data-theme="dark"] .badge.analysis { background: #45371f; color: #ffe09a; border-color: #6c572c; }
+[data-theme="dark"] .badge.progress { background: var(--info-bg); color: var(--info-text); border-color: var(--info-line); }
+[data-theme="dark"] .badge.resolved { background: var(--success-bg); color: var(--success-text); border-color: #346b58; }
+[data-theme="dark"] .badge.rejected { background: #482a43; color: #f8c6e8; border-color: #77516e; }

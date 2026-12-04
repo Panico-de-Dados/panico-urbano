@@ -90,7 +90,7 @@ export default function App() {
     [revision, setRevision] = useState(0),
     [open, setOpen] = useState(false),
     [dark, setDark] = useState(
-      () => localStorage.getItem("pu-dark") === "true",
+      () => document.documentElement.dataset.theme !== "light",
     );
   const location = useLocation(),
     navigate = useNavigate();
@@ -115,7 +115,12 @@ export default function App() {
   }, [location.key]);
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    localStorage.setItem("pu-dark", String(dark));
+    document.querySelector('meta[name="theme-color"]').content = dark
+      ? "#111416"
+      : "#f8f9fc";
+    try {
+      localStorage.setItem("pu-dark", String(dark));
+    } catch {}
   }, [dark]);
   useEffect(() => {
     if (!open) return;
