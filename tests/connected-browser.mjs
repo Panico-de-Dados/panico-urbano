@@ -12,7 +12,7 @@ async function login(role) {
     .fill("qa-" + role + "@panico-urbano.example");
   await page.getByLabel("Senha", { exact: true }).fill(config.password);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page).toHaveURL(/minhas/);
+  await expect(page).toHaveURL("http://127.0.0.1:5173/");
 }
 await login("citizen");
 await page.goto("http://127.0.0.1:5173/registrar");
@@ -25,10 +25,7 @@ await page
   .fill("Vazamento fictício para verificar o percurso completo no Supabase.");
 await page.getByLabel("Bairro ou ponto", { exact: false }).fill("Além Ponte");
 await page.getByRole("button", { name: "Marcar centro do mapa" }).click();
-const coords = (await page.getByTestId("coordinates").textContent()).replace(
-  "Ponto confirmado: ",
-  "",
-);
+const address = "Além Ponte";
 await page
   .getByLabel("Foto do problema")
   .setInputFiles("public/images/water.jpg");
@@ -41,9 +38,9 @@ await page
   .getByRole("link", { name: "Acompanhar ocorrência", exact: true })
   .click();
 const detail = page.url();
-await expect(page.getByTestId("detail-coordinates")).toHaveText(coords);
+await expect(page.getByTestId("detail-address")).toHaveText(address);
 await page.reload();
-await expect(page.getByTestId("detail-coordinates")).toHaveText(coords);
+await expect(page.getByTestId("detail-address")).toHaveText(address);
 await login("admin");
 await page.goto(detail);
 await page
@@ -88,12 +85,12 @@ fs.writeFileSync(
         "login real",
         "registro com upload privado",
         "finalização",
-        "reload e coordenadas",
+        "reload e endereço",
         "login da equipe",
         "publicação e resolução",
         "login cidadão e histórico",
       ],
-      coordinates: coords,
+      address,
       errors,
     },
     null,

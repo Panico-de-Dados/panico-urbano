@@ -1,4 +1,10 @@
 import { test, expect } from "@playwright/test";
+
+test.beforeEach(async ({ page }) => {
+  await page.route("https://photon.komoot.io/reverse?*", (route) => route.fulfill({
+    json: { features: [{ properties: { type: "street", name: "Rua Quinze de Novembro", city: "Sorocaba", state: "São Paulo" } }] },
+  }));
+});
 async function login(page, role = "cidadão") {
   await page.goto("/conta");
   await page
@@ -27,34 +33,35 @@ test("percurso cidadão, falha, publicação e acompanhamento", async ({
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
+  await expect(page).toHaveURL(/\/conta\?retorno=/);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Ativar tema claro" }).click();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.getByRole("button", { name: "Entrar como cidadão", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "PÂNICO URBANO", exact: true }),
   ).toBeVisible();
   await page.screenshot({
-    path: "docs/screenshots/inicio-" + info.project.name + ".png",
+    path: info.outputPath("inicio.png"),
     fullPage: true,
   });
   await page.goto("/registrar");
   await page.getByRole("button", { name: "Revisar ocorrência" }).click();
   await expect(page.getByText("Selecione uma categoria.")).toBeVisible();
   await fill(page);
-  const coordinates = await page.getByTestId("coordinates").textContent();
+  await expect(page.getByTestId("point-address")).toHaveText("Rua Quinze de Novembro, Sorocaba, São Paulo");
+  await page.getByRole("button", { name: "Usar endereço sugerido" }).click();
+  await page.getByRole("checkbox", { name: "Publicar sem mostrar meu nome" }).check();
   await page
     .getByLabel("Foto do problema")
     .setInputFiles("public/images/pothole.jpg");
   await page.screenshot({
-    path: "docs/screenshots/registro-" + info.project.name + ".png",
+    path: info.outputPath("registro.png"),
     fullPage: true,
   });
   await page.getByRole("button", { name: "Revisar ocorrência" }).click();
-  await page.getByRole("button", { name: "Entrar para enviar" }).click();
-  await page
-    .getByRole("button", { name: "Entrar como cidadão", exact: true })
-    .click();
-  await expect(page.getByLabel("Título", { exact: false })).toHaveValue(
-    "Buraco de teste no Centro",
-  );
-  await page.getByRole("button", { name: "Revisar ocorrência" }).click();
+  await expect(page.getByTestId("review-address")).toHaveText("Rua Quinze de Novembro, Sorocaba, São Paulo");
   await page.getByText("Ferramenta de teste da demonstração").click();
   await page
     .getByRole("button", { name: "Simular falha no próximo envio" })
@@ -69,21 +76,20 @@ test("percurso cidadão, falha, publicação e acompanhamento", async ({
     .getByRole("link", { name: "Acompanhar ocorrência", exact: true })
     .click();
   const detail = page.url();
-  await expect(page.getByTestId("detail-coordinates")).toHaveText(
-    coordinates.replace("Ponto confirmado: ", ""),
-  );
+  await expect(page.getByTestId("detail-address")).toHaveText("Rua Quinze de Novembro, Sorocaba, São Paulo");
+  await expect(page.getByText("Não verificado", { exact: true })).toBeVisible();
+  await expect(page.getByText("Enviado de forma anônima")).toBeVisible();
+  await expect(page.getByText("Enviado por Marina Silva", { exact: false })).toHaveCount(0);
   await page.reload();
-  await expect(page.getByTestId("detail-coordinates")).toHaveText(
-    coordinates.replace("Ponto confirmado: ", ""),
-  );
+  await expect(page.getByTestId("detail-address")).toHaveText("Rua Quinze de Novembro, Sorocaba, São Paulo");
   await expect(
     page.getByRole("link", { name: "Abrir no Google Maps" }),
   ).toHaveAttribute("href", /query=-23/);
   await login(page, "equipe");
   await page.goto(detail);
-  await page
-    .getByRole("combobox", { name: "Moderação", exact: true })
-    .selectOption("Publicada");
+  await expect(page.getByText("Enviado por Marina Silva", { exact: false })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Moderação", exact: true })).toHaveValue("Publicada");
+  await page.getByRole("checkbox", { name: "Marcar como verificado" }).check();
   await page
     .getByRole("combobox", { name: "Andamento", exact: true })
     .selectOption("Em andamento");
@@ -98,12 +104,20 @@ test("percurso cidadão, falha, publicação e acompanhamento", async ({
     page.getByText("A equipe verificou o local e registrou o andamento."),
   ).toBeVisible();
   await page.goto("/admin");
+  await page.getByRole("button", { name: /^Publicada/ }).click();
+  await page.getByRole("combobox", { name: "Filtrar verificação" }).selectOption("verified");
+  await expect(page.getByRole("row", { name: /Buraco de teste no Centro/ })).toBeVisible();
   await page.screenshot({
-    path: "docs/screenshots/admin-" + info.project.name + ".png",
+    path: info.outputPath("admin.png"),
     fullPage: true,
   });
   await login(page);
-  await page.goto(detail);
+  await page.goto("/minhas");
+  const report = page.getByRole("link", { name: /Buraco de teste no Centro/ });
+  await expect(report).toContainText("Em andamento");
+  await report.click();
+  await expect(page.getByRole("link", { name: "Voltar para Minhas ocorrências" })).toBeVisible();
+  await expect(page.getByText("Verificado", { exact: true })).toBeVisible();
   await expect(
     page.getByText("A equipe verificou o local e registrou o andamento."),
   ).toBeVisible();
@@ -111,7 +125,7 @@ test("percurso cidadão, falha, publicação e acompanhamento", async ({
     page.getByText("Nota interna que não deve aparecer ao cidadão."),
   ).toHaveCount(0);
   await page.screenshot({
-    path: "docs/screenshots/detalhe-" + info.project.name + ".png",
+    path: info.outputPath("detalhe.png"),
     fullPage: true,
   });
   expect(errors).toEqual([]);
@@ -123,6 +137,7 @@ test("GPS negado, foto inválida, mapa sem resultados e links diretos", async ({
     navigator.geolocation.getCurrentPosition = (_ok, fail) =>
       fail({ code: 1, message: "Negado" });
   });
+  await login(page);
   await page.goto("/registrar");
   await page.getByRole("button", { name: "Usar minha localização" }).click();
   await expect(page.getByRole("status")).toContainText(
@@ -138,7 +153,7 @@ test("GPS negado, foto inválida, mapa sem resultados e links diretos", async ({
   ).toBeVisible();
   await fill(page);
   await page.getByRole("button", { name: "Revisar ocorrência" }).click();
-  await expect(page.getByTestId("review-coordinates")).toContainText("-23.");
+  await expect(page.getByTestId("review-address")).toContainText(/Centro|Sorocaba/);
   await page.goto("/mapa");
   await page
     .getByRole("textbox", { name: "Buscar ocorrências" })
@@ -146,7 +161,7 @@ test("GPS negado, foto inválida, mapa sem resultados e links diretos", async ({
   await expect(page.getByText("Nenhuma ocorrência encontrada")).toBeVisible();
   await page.getByRole("button", { name: "Limpar filtros" }).click();
   await page.screenshot({
-    path: "docs/screenshots/mapa-" + info.project.name + ".png",
+    path: info.outputPath("mapa.png"),
     fullPage: true,
   });
   await page.goto("/ocorrencias/demo-1");
@@ -173,14 +188,14 @@ test("GPS simulado não confirma automaticamente o problema", async ({
     longitude: -47.46,
     accuracy: 20,
   });
+  await login(page);
   await page.goto("/registrar");
   await page.getByRole("button", { name: "Usar minha localização" }).click();
   await expect(page.getByRole("status")).toContainText("20 m");
   await expect(page.getByText("Nenhum ponto confirmado.")).toBeVisible();
   await page.waitForTimeout(700);
   await page.getByRole("button", { name: "Marcar centro do mapa" }).click();
-  const text = await page.getByTestId("coordinates").textContent();
-  expect(Math.abs(Number(text.match(/-23\.\d+/)[0]) + 23.51)).toBeLessThan(
-    0.001,
-  );
+  const point = await page.evaluate(() => JSON.parse(localStorage.getItem("pu-draft-v1")).point);
+  expect(Math.abs(point[0] + 23.51)).toBeLessThan(0.001);
+  await expect(page.getByTestId("point-address")).toContainText("Sorocaba");
 });

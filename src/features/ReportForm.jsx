@@ -30,6 +30,7 @@ function initial() {
     neighborhood: "",
     point: null,
     photo: null,
+    anonymous: false,
   };
 }
 export default function ReportForm() {
@@ -55,7 +56,7 @@ export default function ReportForm() {
       }
     }
   }, [draft, success]);
-  const suggestedAddress = addressLookup?.point === draft.point ? addressLookup.address : "";
+  const suggestedAddress = addressLookup && addressLookup.point === draft.point ? addressLookup.address : "";
   const outsideCity = draft.point && !isInSelectedCity(draft.point);
   const pointText = draft.point && (outsideCity ? outsideCityMessage : addressLookup?.point !== draft.point
     ? "Buscando o endereço do ponto…"
@@ -165,7 +166,9 @@ export default function ReportForm() {
         </div>
         <span className="eyebrow">SUA PARTICIPAÇÃO FAZ A DIFERENÇA</span>
         <h1>Ocorrência registrada!</h1>
-        <p>Seu relato foi recebido e aguarda a triagem da equipe.</p>
+        <p>{success.moderation === "Publicada"
+          ? "Seu relato já aparece no mapa como Não verificado."
+          : "Seu relato foi recebido e aguarda a triagem da equipe."}</p>
         <div className="protocol-box">
           <span>SEU PROTOCOLO</span>
           <strong>{success.protocol}</strong>
@@ -305,6 +308,12 @@ export default function ReportForm() {
                   <small className="field-error">{errors.neighborhood}</small>
                 )}
               </label>
+              <label className="account-check">
+                <input type="checkbox" checked={Boolean(draft.anonymous)}
+                  onChange={(event) => change("anonymous", event.target.checked)} />
+                <span>Publicar sem mostrar meu nome</span>
+              </label>
+              <p className="privacy-hint">A equipe administrativa ainda poderá identificar sua conta.</p>
               {suggestedAddress && suggestedAddress !== draft.neighborhood && (
                 <button type="button" className="btn secondary small"
                   onClick={() => change("neighborhood", suggestedAddress)}>
@@ -340,8 +349,7 @@ export default function ReportForm() {
                 </p>
               </div>
               <p className="privacy-hint">
-                Evite incluir rostos, placas e dados pessoais. A foto e a
-                descrição serão públicas se o relato for aprovado.
+                Evite incluir rostos, placas e dados pessoais. Relatos com foto aparecem no mapa após o envio.
               </p>
               <div className="location-action">
                 <button
@@ -374,6 +382,7 @@ export default function ReportForm() {
               <span className="category">{draft.category}</span>
               <h3>{draft.title}</h3>
               <p className="description">{draft.description}</p>
+              <p>{draft.anonymous ? "Publicado como anônimo" : "Publicado com o nome da sua conta"}</p>
               <p>
                 <MapPin size={16} />
                 {draft.neighborhood}
@@ -388,8 +397,9 @@ export default function ReportForm() {
               <div className="info-box">
                 <Info size={18} />
                 <p>
-                  Após o envio, a equipe far? a triagem antes de publicar o
-                  relato.
+                  {draft.photo
+                    ? "A ocorrência aparecerá no mapa como Não verificado. A equipe poderá revisar o relato."
+                    : "A ocorrência aguardará a triagem da equipe antes de aparecer no mapa."}
                 </p>
               </div>
             </section>

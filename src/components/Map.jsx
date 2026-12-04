@@ -12,6 +12,7 @@ import L from "leaflet";
 import { Link } from "react-router-dom";
 import { LocateFixed, Crosshair, MapPin } from "lucide-react";
 import { center, statusClass } from "../domain";
+import { Badge } from "./Common";
 const icon = (status, selected = false) =>
   L.divIcon({
     className: "map-pin-wrap",
@@ -179,7 +180,8 @@ export default function UrbanMap({
               <p>
                 {r.neighborhood} · {r.status}
               </p>
-              <Link to={"/ocorrencias/" + r.id}>Acompanhar ocorrência</Link>
+              <Badge value={r.verified ? "Verificado" : "Não verificado"} />
+              <p><Link to={"/ocorrencias/" + r.id}>Acompanhar ocorrência</Link></p>
             </Popup>
           </Marker>
         ))}

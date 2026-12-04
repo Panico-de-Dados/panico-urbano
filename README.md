@@ -19,7 +19,7 @@ Abra o endereço mostrado no terminal. O arquivo .env.demo ativa explicitamente 
 
 ## Supabase real
 
-Projeto desta implementação: **panico-urbano**, ref **pfllltukdzinwrdbfnlt**. A migração inicial já foi aplicada; não reaplique manualmente no mesmo projeto. Para novo projeto, execute supabase/migrations/20261201171552_initial_schema.sql pelo SQL Editor ou CLI.
+Projeto desta implementação: **panico-urbano**, ref **pfllltukdzinwrdbfnlt**. A migração inicial já foi aplicada no projeto original. Antes de publicar esta versão, aplique as migrações locais posteriores em ordem. Para um novo projeto, aplique todas as migrações de `supabase/migrations`.
 
 Copie .env.example para .env.local (no PowerShell: Copy-Item .env.example .env.local) e configure com a URL e a chave publicável do projeto:
 
@@ -70,7 +70,9 @@ Integração real: tests/supabase-integration.mjs e tests/connected-browser.mjs 
 
 ## Gravação e fotos
 
-O UUID do rascunho é a chave idempotente. reserve_report cria/retoma uma reserva privada; a foto vai para owner/UUID/photo; finalize_report conclui registro + primeiro histórico em transação. Repetições retornam o protocolo existente. Falha mantém rascunho/reserva para retry, sem arquivos soltos: o caminho continua associado ao UUID reservado. Ao remover a foto antes de retomar, o cliente apaga o objeto antigo antes de concluir sem foto. Fotos submetidas são imutáveis para o cidadão.
+O UUID do rascunho é a chave idempotente. reserve_report cria/retoma uma reserva privada; as novas fotos vão para report/UUID/photo; finalize_report conclui registro + primeiro histórico em transação. Repetições retornam o protocolo existente. Falha mantém rascunho/reserva para retry, sem arquivos soltos: o caminho continua associado ao UUID reservado. Ao remover a foto antes de retomar, o cliente apaga o objeto antigo antes de concluir sem foto. Fotos submetidas são imutáveis para o cidadão.
+
+Relatos com foto entram no mapa como Não verificado. Sem foto, o relato aguarda a triagem. O autor pode ocultar o nome dos demais cidadãos. A equipe administrativa mantém acesso à autoria e controla a verificação.
 
 Reservas abandonadas não entram no mapa/triagem. Para manutenção, remova objetos via Storage API/Dashboard antes de remover reservas não submetidas. Não apague storage.objects diretamente. Não há job automático de expiração nesta versão.
 

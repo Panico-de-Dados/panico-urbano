@@ -97,6 +97,7 @@ export function ReportCard({
             {relativeDate(r.created_at)}
           </p>
           <Badge value={r.status} />
+          <Badge value={r.verified ? "Verificado" : "Não verificado"} />
         </div>
       </button>
     );
@@ -123,6 +124,7 @@ export function ReportCard({
           </span>
           <Badge value={r.status} />
         </div>
+        <Badge value={r.verified ? "Verificado" : "Não verificado"} />
         {owned && (
           <span className="text-link">
             Acompanhar <ArrowRight size={14} />

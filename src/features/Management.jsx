@@ -113,6 +113,7 @@ export function Detail() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="badge">{r.protocol}</span>
                   <Badge value={r.status} />
+                  <Badge value={r.verified ? "Verificado" : "Não verificado"} />
                 </div>
                 <h2>{r.title}</h2>
                 <div className="detail-metadata">
@@ -135,6 +136,9 @@ export function Detail() {
             <div className="moderation-info">
               Moderação: <Badge value={r.moderation} />
             </div>
+            {r.author_name ? (
+              <p>Enviado por {r.author_name}{r.anonymous && " · publicação anônima"}</p>
+            ) : r.anonymous ? <p>Enviado de forma anônima</p> : null}
             {r.rejection_reason && (
               <div className="error-message">
                 <strong>Motivo da recusa</strong>
@@ -265,6 +269,7 @@ function ModerationForm({ report: r }) {
   const [values, setValues] = useState({
       status: r.status,
       moderation: r.moderation,
+      verified: Boolean(r.verified),
       note: "",
       rejection_reason: r.rejection_reason || "",
       internal_note: r.internal_note || "",
@@ -324,6 +329,11 @@ function ModerationForm({ report: r }) {
             <option key={s}>{s}</option>
           ))}
         </select>
+      </label>
+      <label className="account-check">
+        <input type="checkbox" checked={values.verified}
+          onChange={(event) => set("verified", event.target.checked)} />
+        <span>Marcar como verificado</span>
       </label>
       {values.moderation === "Recusada" && (
         <label>
@@ -534,6 +544,7 @@ function AdminContent() {
                   <th>Bairro / data</th>
                   <th>Moderação</th>
                   <th>Andamento</th>
+                  <th>Verificação</th>
                   <th>Ação</th>
                 </tr>
               </thead>
@@ -545,6 +556,7 @@ function AdminContent() {
                       <small>
                         {r.protocol} · {r.category}
                       </small>
+                      {r.author_name && <small>{r.author_name}{r.anonymous && " · Anônima"}</small>}
                     </td>
                     <td>
                       {r.neighborhood}
@@ -556,6 +568,7 @@ function AdminContent() {
                     <td>
                       <Badge value={r.status} />
                     </td>
+                    <td><Badge value={r.verified ? "Verificado" : "Não verificado"} /></td>
                     <td>
                       <Link
                         className="btn secondary small"

@@ -81,6 +81,7 @@ export function filterReports(rows, f = {}) {
       (!f.category || r.category === f.category) &&
       (!f.status || r.status === f.status) &&
       (!f.moderation || r.moderation === f.moderation) &&
+      (!f.verification || Boolean(r.verified) === (f.verification === "verified")) &&
       (!f.neighborhood ||
         r.neighborhood.toLowerCase().includes(f.neighborhood.toLowerCase())) &&
       (!f.from || r.created_at.slice(0, 10) >= f.from) &&
@@ -110,4 +111,6 @@ export const statusClass = (s) =>
     Pendente: "analysis",
     Publicada: "resolved",
     Recusada: "rejected",
+    Verificado: "resolved",
+    "Não verificado": "analysis",
   })[s] || "registered";

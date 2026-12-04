@@ -31,14 +31,16 @@ const DB = "pu-demo-v1",
 const read = () =>
   JSON.parse(localStorage.getItem(DB) || "null") || seedReports();
 const sanitize = (r, user) => {
-  const { internal_note, rejection_reason, ...publicData } = r;
+  const { internal_note, rejection_reason, owner_id, author_name, ...publicData } = r;
+  const admin = user?.role === "admin";
+  const owner = Boolean(user && owner_id === user.id);
   return {
     ...publicData,
-    ...(user?.role === "admin"
-      ? { internal_note, rejection_reason }
-      : r.owner_id === user?.id
-        ? { rejection_reason }
-        : {}),
+    owner_id: admin || owner ? owner_id : null,
+    author_name: admin || r.anonymous === false
+      ? author_name || (owner_id === demoCitizen.id ? demoCitizen.name : null)
+      : null,
+    ...(admin ? { internal_note, rejection_reason } : owner ? { rejection_reason } : {}),
   };
 };
 const write = (rows) => localStorage.setItem(DB, JSON.stringify(rows));
@@ -178,9 +180,8 @@ export const repository = {
         .map((r) => sanitize(r, user));
     }
     let q = supabase
-      .from("reports")
+      .from("visible_reports")
       .select("*")
-      .eq("submitted", true)
       .order("created_at", { ascending: false });
     if (scope === "public") q = q.eq("moderation", "Publicada");
     if (scope === "mine") q = q.eq("owner_id", user.id);
@@ -201,10 +202,9 @@ export const repository = {
       return sanitize(r, user);
     }
     const { data, error } = await supabase
-      .from("reports")
+      .from("visible_reports")
       .select("*")
       .eq("id", id)
-      .eq("submitted", true)
       .single();
     check(error);
     const { data: history, error: he } = await supabase
@@ -252,7 +252,10 @@ export const repository = {
       const r = {
         ...d,
         owner_id: user.id,
-        moderation: "Pendente",
+        author_name: user.name,
+        anonymous: Boolean(d.anonymous),
+        verified: false,
+        moderation: d.photo ? "Publicada" : "Pendente",
         status: "Registrado",
         created_at: now,
         protocol:
@@ -266,7 +269,9 @@ export const repository = {
             status: "Registrado",
             created_at: now,
             actor: "Cidadão",
-            note: "Relato recebido. Aguardando triagem da equipe.",
+            note: d.photo
+              ? "Relato publicado com foto. Verificação pendente."
+              : "Relato recebido. Aguardando triagem da equipe.",
           },
         ],
       };
@@ -281,6 +286,7 @@ export const repository = {
       p_neighborhood: d.neighborhood.trim(),
       p_latitude: d.point[0],
       p_longitude: d.point[1],
+      p_anonymous: Boolean(d.anonymous),
     };
     const { data: reserved, error: re } = await supabase.rpc(
       "reserve_report",
@@ -288,9 +294,10 @@ export const repository = {
     );
     check(re);
     if (reserved.submitted) return reserved;
+    const photoPath = "report/" + d.id + "/photo";
     let path = null;
     if (d.photo) {
-      path = user.id + "/" + d.id + "/photo";
+      path = photoPath;
       const blob = await (await fetch(d.photo)).blob();
       const { error } = await supabase.storage
         .from("report-photos")
@@ -299,7 +306,7 @@ export const repository = {
     } else {
       const { error } = await supabase.storage
         .from("report-photos")
-        .remove([user.id + "/" + d.id + "/photo"]);
+        .remove([photoPath, user.id + "/" + d.id + "/photo"]);
       check(error);
     }
     const { data, error } = await supabase.rpc("finalize_report", {
@@ -322,14 +329,18 @@ export const repository = {
         !changes.rejection_reason?.trim()
       )
         throw Error("Informe o motivo da recusa.");
+      const verified = changes.verified ?? Boolean(r.verified);
+      const verificationNote = verified === Boolean(r.verified) ? null : (
+        verified ? "Ocorrência verificada pela equipe." : "Verificação removida pela equipe."
+      );
       const h = {
         id: crypto.randomUUID(),
         status: changes.status,
         created_at: new Date().toISOString(),
         actor: "Equipe do projeto",
-        note: changes.note || "Moderação: " + changes.moderation,
+        note: changes.note?.trim() || verificationNote || "Moderação: " + changes.moderation,
       };
-      rows[index] = { ...r, ...changes, history: [...r.history, h] };
+      rows[index] = { ...r, ...changes, verified, history: [...r.history, h] };
       write(rows);
       return rows[index];
     }
@@ -340,6 +351,7 @@ export const repository = {
       p_note: changes.note || null,
       p_rejection_reason: changes.rejection_reason || null,
       p_internal_note: changes.internal_note || null,
+      p_verified: changes.verified ?? null,
     });
     check(error);
   },

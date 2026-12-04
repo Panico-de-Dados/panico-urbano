@@ -152,6 +152,15 @@ export function Filters({
               <option key={s}>{s}</option>
             ))}
           </select>
+          <select
+            aria-label="Filtrar verificação"
+            value={filters.verification || ""}
+            onChange={(e) => set("verification", e.target.value)}
+          >
+            <option value="">Todas as verificações</option>
+            <option value="verified">Verificado</option>
+            <option value="unverified">Não verificado</option>
+          </select>
           <input
             aria-label="Filtrar bairro"
             placeholder="Bairro"
@@ -408,7 +417,7 @@ const questions = [
   ],
   [
     "Por que meu relato ainda não aparece no mapa?",
-    "Todo relato passa por triagem. Apenas os relatos publicados pela equipe aparecem no mapa público. Pendentes e recusados continuam disponíveis em Minhas ocorrências.",
+    "Relatos com foto aparecem no mapa como Não verificado. Relatos sem foto aguardam a triagem. Pendentes e recusados ficam disponíveis em Minhas ocorrências.",
   ],
   [
     "Quem atualiza o andamento?",
@@ -424,7 +433,7 @@ const questions = [
   ],
   [
     "Quais dados ficam públicos?",
-    "Relatos publicados mostram os dados do problema, a foto e o histórico público. E-mail, dados de conta, motivo de recusa e notas internas não são exibidos ao público. Evite incluir dados pessoais na descrição ou na foto.",
+    "Relatos publicados mostram os dados do problema, a foto e o histórico público. Ao escolher um relato anônimo, seu nome fica visível apenas à equipe administrativa. Evite incluir dados pessoais na descrição ou na foto.",
   ],
 ];
 function ProjectGuide() {

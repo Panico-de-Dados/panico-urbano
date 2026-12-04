@@ -3151,3 +3151,16 @@ td small {
   font-size: 1.1em;
   line-height: 1;
 }
+
+.report-entry .account-check,
+.moderation-form .account-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.report-entry .account-check input,
+.moderation-form .account-check input {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
