@@ -178,8 +178,8 @@ export function Detail() {
               Local da ocorrência
             </h2>
             <UrbanMap point={r.point} height={300} />
-            <p className="coordinates" data-testid="detail-coordinates">
-              {r.point[0].toFixed(6)}, {r.point[1].toFixed(6)}
+            <p className="coordinates" data-testid="detail-address">
+              {r.neighborhood}
             </p>
             <a
               className="btn secondary full"

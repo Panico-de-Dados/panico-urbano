@@ -56,6 +56,7 @@ export default function UrbanMap({
   rows = [],
   point,
   onPoint,
+  pointText,
   selected,
   onSelect,
   onLocate,
@@ -176,9 +177,7 @@ export default function UrbanMap({
         <p className="map-hint">
           Clique, toque ou arraste o pino.{" "}
           {point ? (
-            <span data-testid="coordinates">
-              Ponto confirmado: {point[0].toFixed(6)}, {point[1].toFixed(6)}
-            </span>
+            <span data-testid="point-address" aria-live="polite">{pointText}</span>
           ) : (
             "Nenhum ponto confirmado."
           )}

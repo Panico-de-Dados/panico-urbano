@@ -14,6 +14,7 @@ import { repository, DEMO } from "../data/repository";
 import { categories, validateReport, validatePhoto } from "../domain";
 import { PageHeading, ErrorMessage } from "../components/Common";
 import UrbanMap from "../components/Map";
+import { reverseAddress } from "../data/address";
 const KEY = "pu-draft-v1";
 const MAX_SOURCE_PHOTO_MB = 10;
 function initial() {
@@ -38,7 +39,8 @@ export default function ReportForm() {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [photoBusy, setPhotoBusy] = useState(false),
-    [success, setSuccess] = useState(null);
+    [success, setSuccess] = useState(null),
+    [addressLookup, setAddressLookup] = useState(null);
   const lock = useRef(false),
     { user, refresh } = useApp(),
     navigate = useNavigate();
@@ -53,6 +55,30 @@ export default function ReportForm() {
       }
     }
   }, [draft, success]);
+  const suggestedAddress = addressLookup?.point === draft.point ? addressLookup.address : "";
+  const pointText = draft.point && (addressLookup?.point !== draft.point
+    ? "Buscando o endereço do ponto…"
+    : suggestedAddress || "Ponto confirmado. Informe o endereço ou a referência manualmente.");
+
+  useEffect(() => {
+    if (!draft.point) return;
+    const point = draft.point;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      let address = "";
+      try {
+        address = await reverseAddress(point, controller.signal);
+      } catch {
+        // A referência manual continua disponível se a consulta falhar.
+      }
+      if (!controller.signal.aborted) setAddressLookup({ point, address });
+    }, 450);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [draft.point]);
+
   function change(key, value) {
     setDraft((d) => ({ ...d, [key]: value }));
     setErrors((e) => ({ ...e, [key]: null }));
@@ -95,13 +121,17 @@ export default function ReportForm() {
   }
   function review(e) {
     e.preventDefault();
-    const result = validateReport(draft);
+    const candidate = draft.neighborhood.trim() || !suggestedAddress
+      ? draft
+      : { ...draft, neighborhood: suggestedAddress };
+    const result = validateReport(candidate);
     setErrors(result);
     if (Object.keys(result).length) {
       setError("Revise os campos indicados antes de continuar.");
       return;
     }
     setError("");
+    setDraft(candidate);
     setStep(2);
     window.scrollTo(0, 0);
   }
@@ -265,7 +295,7 @@ export default function ReportForm() {
                 Endereço, bairro ou ponto de referência <span>*</span>
                 <input
                   maxLength={160}
-                  placeholder="Ex.: Centro, próximo ao mercado"
+                  placeholder={suggestedAddress || "Ex.: Rua da Penha, Sorocaba, SP"}
                   value={draft.neighborhood}
                   aria-invalid={!!errors.neighborhood}
                   onChange={(e) => change("neighborhood", e.target.value)}
@@ -274,6 +304,12 @@ export default function ReportForm() {
                   <small className="field-error">{errors.neighborhood}</small>
                 )}
               </label>
+              {suggestedAddress && suggestedAddress !== draft.neighborhood && (
+                <button type="button" className="btn secondary small"
+                  onClick={() => change("neighborhood", suggestedAddress)}>
+                  Usar endereço sugerido
+                </button>
+              )}
             </section>
             <section className="panel location-panel">
               <h2>
@@ -287,6 +323,7 @@ export default function ReportForm() {
               <UrbanMap
                 point={draft.point}
                 onPoint={(p) => change("point", p)}
+                pointText={pointText}
                 height={375}
               />
               {errors.point && (
@@ -344,8 +381,8 @@ export default function ReportForm() {
             <section className="panel">
               <h2>Local confirmado</h2>
               <UrbanMap point={draft.point} height={330} />
-              <p data-testid="review-coordinates">
-                {draft.point[0].toFixed(6)}, {draft.point[1].toFixed(6)}
+              <p data-testid="review-address">
+                {suggestedAddress || draft.neighborhood}
               </p>
               <div className="info-box">
                 <Info size={18} />
