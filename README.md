@@ -39,7 +39,7 @@ No Google Cloud, cadastre como URI de redirecionamento autorizada `https://<ref>
 
 ## Proprietário, administradores e revisores
 
-O Supabase reconhece como proprietária apenas a conta confirmada `matheus.n.souza10@aluno.br`. Assim que essa conta entrar, o menu **Gerenciar equipe** permitirá conceder ou remover acesso por e-mail. A pessoa indicada precisa ter concluído o cadastro e confirmado seu e-mail. A migração inicia a equipe somente com a conta proprietária. Administradores que já existiam precisam ser adicionados novamente pela tela.
+A equipe inicial é formada por `rafael.e.freitas@aluno.senai.br` (proprietário) e `matheus.n.souza10@aluno.senai.br` (administrador). Cada pessoa precisa concluir o cadastro e confirmar seu e-mail. Se as contas já estiverem confirmadas, as permissões serão reconhecidas após aplicar as migrações. O menu **Gerenciar equipe** permite ao proprietário conceder ou revogar acesso por e-mail, inclusive para o administrador inicial.
 
 Administradores podem moderar, publicar, alterar andamento e verificar relatos. Revisores podem registrar se uma ocorrência existe ou é inexistente. O resultado aparece no histórico. A equipe administrativa vê a autoria de relatos anônimos.
 
