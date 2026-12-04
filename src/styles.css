@@ -432,15 +432,6 @@ form label + label {
   font-size: 13px;
   box-shadow: 0 4px 18px #df2b3155;
 }
-.image-caption {
-  position: absolute;
-  right: 19px;
-  bottom: 49px;
-  font-size: 9px;
-  color: #e2e5eb;
-  background: #0007;
-  padding: 3px 6px;
-}
 .hero-bottom {
   position: absolute;
   bottom: 0;
@@ -1985,11 +1976,6 @@ td small {
   .hero-bottom > span + span {
     display: none;
   }
-  .image-caption {
-    font-size: 7px;
-    bottom: 48px;
-    right: 10px;
-  }
   .home-content {
     padding: 0 16px 20px;
   }
@@ -2330,9 +2316,6 @@ td small {
 .map-legend {
   font-size: 11px;
 }
-.image-caption {
-  font-size: 10px;
-}
 .footer {
   font-size: 11px;
 }
@@ -2371,9 +2354,6 @@ td small {
   .academic-note p {
     font-size: 11px;
   }
-  .image-caption {
-    font-size: 8px;
-  }
 }
 
 /* Shared layout and surfaces */
@@ -2381,6 +2361,7 @@ td small {
   --red: #dc101b;
   --bg: #f5f6fa;
   --sidebar-width: 190px;
+  --home-photo: url("/images/fundo-inicio.png");
   font-family: Inter, "Segoe UI", sans-serif;
 }
 .sidebar {
@@ -2463,8 +2444,23 @@ td small {
   overflow: hidden;
 }
 .hero-image {
-  background-image: url("/images/sorocaba.jpg");
-  background-position: center 50%;
+  background-image: var(--home-photo);
+  background-position: center 56%;
+}
+.map-page-header {
+  margin-bottom: 24px;
+  padding: clamp(20px, 4vw, 40px);
+  border-radius: 16px;
+  color: #fff;
+  background:
+    linear-gradient(90deg, #101216ed, #10121680),
+    var(--home-photo) center 58% / cover;
+}
+.map-page-header .page-heading {
+  margin: 0;
+}
+.map-page-header .page-heading p {
+  color: #e8ebf2;
 }
 .hero::after {
   background: linear-gradient(90deg, #05080dd9, #05080d53 56%, #05080d1c);
@@ -2493,10 +2489,6 @@ td small {
 .hero-copy > p {
   max-width: 56ch;
   margin: 12px 0 14px;
-}
-.hero .image-caption {
-  inset: auto 4% 7px auto;
-  font-size: 10px;
 }
 .hero-stats {
   position: relative;
@@ -2909,10 +2901,14 @@ td small {
   justify-content: flex-end;
 }
 .account-page {
+  --account-photo: url("/images/fundo-login.png");
   max-width: none;
   background:
-    linear-gradient(90deg, #101216dd, #10121683),
-    url("/images/hero.jpg") center / cover;
+    linear-gradient(90deg, #1012167a, #101216a8),
+    var(--account-photo) center / cover;
+}
+.account-page.signup-page {
+  --account-photo: url("/images/fundo-cadastro.png");
 }
 .account-intro {
   color: white;
@@ -2936,7 +2932,11 @@ td small {
     width: 100%;
   }
   .account-page {
-    padding-inline: 12px;
+    padding: clamp(76px, 24vw, 126px) 12px 28px;
+    background:
+      linear-gradient(180deg, #10121630, #1012167a 170px, var(--bg) 300px),
+      var(--account-photo) center top / 100% auto no-repeat,
+      var(--bg);
   }
 }
 
@@ -2946,12 +2946,6 @@ td small {
 .home-grid .card-bottom .badge {
   width: fit-content;
   margin-left: auto;
-}
-.hero .image-caption {
-  pointer-events: auto;
-}
-.hero .image-caption a {
-  text-decoration: underline;
 }
 .sidebar nav a {
   padding-inline: 9px;

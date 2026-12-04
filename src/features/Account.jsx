@@ -158,7 +158,7 @@ export default function Account() {
     }
   }
   return (
-    <div className="account-page">
+    <div className={signup ? "account-page signup-page" : "account-page"}>
       <div className="account-intro">
         <img src="/brand.svg" width="72" height="84" alt="" />
         <h1>

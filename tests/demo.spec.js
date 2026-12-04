@@ -65,9 +65,11 @@ test("percurso cidadão, falha, publicação e acompanhamento", async ({
   await page.goto("/");
   await expect(page).toHaveURL(/\/mapa$/);
   await expect(page.getByRole("heading", { name: "Mapa de ocorrências" })).toBeVisible();
+  await expect(page.locator(".map-page-header")).toHaveCSS("background-image", /fundo-inicio\.png/);
   await expect(page.getByRole("button", { name: /Buraco na Rua da Penha/ })).toBeVisible();
   await page.goto("/registrar");
   await expect(page).toHaveURL(/modo=cadastro/);
+  await expect(page.locator(".account-page")).toHaveCSS("background-image", /fundo-cadastro\.png/);
   await expect(page.getByText("Demonstração local.", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Entrar como equipe|Entrar como cidadão/ })).toHaveCount(0);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -76,6 +78,7 @@ test("percurso cidadão, falha, publicação e acompanhamento", async ({
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.getByRole("link", { name: "Voltar", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Entrar", exact: true })).toBeVisible();
+  await expect(page.locator(".account-page")).toHaveCSS("background-image", /fundo-login\.png/);
   await page.goto("/mapa");
   await page.getByRole("link", { name: "Cadastre-se para registrar" }).click();
   await signup(page);
@@ -84,6 +87,7 @@ test("percurso cidadão, falha, publicação e acompanhamento", async ({
   await expect(
     page.getByRole("heading", { name: "PÂNICO URBANO", exact: true }),
   ).toBeVisible();
+  await expect(page.locator(".hero-image")).toHaveCSS("background-image", /fundo-inicio\.png/);
   await page.screenshot({
     path: info.outputPath("inicio.png"),
     fullPage: true,

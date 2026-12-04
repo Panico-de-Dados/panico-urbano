@@ -44,13 +44,6 @@ export function Home() {
             <ArrowRight size={17} />
           </Link>
         </div>
-        <span className="image-caption">
-          Sorocaba, SP ·{" "}
-          <a href="https://commons.wikimedia.org/wiki/File:Sorocaba_view_flat1.jpg">
-            Setheus
-          </a>{" "}
-          · Domínio público
-        </span>
         <Stats rows={rows} loading={loading || Boolean(error)} />
       </section>
       <div className="home-content">
@@ -267,16 +260,20 @@ export function MapPage() {
   const active = filtered.find((r) => r.id === selected?.id);
   return (
     <div className="page">
-      <PageHeading
-        eyebrow="UM NOVO OLHAR PARA SOROCABA"
-        title="Mapa de ocorrências"
-        text="Explore os relatos e acompanhe o que acontece em cada bairro."
-      >
-        <Link className="btn primary" to={user ? "/registrar" : "/conta?modo=cadastro&retorno=/registrar"}>
-          <Plus size={18} />
-          {user ? "Registrar ocorrência" : "Cadastre-se para registrar"}
-        </Link>
-      </PageHeading>
+      <div className="map-page-header">
+        <PageHeading
+          title="Mapa de ocorrências"
+          text="Explore os relatos e acompanhe o que acontece em cada bairro."
+        >
+          <Link
+            className="btn primary"
+            to={user ? "/registrar" : "/conta?modo=cadastro&retorno=/registrar"}
+          >
+            <Plus size={18} />
+            {user ? "Registrar ocorrência" : "Cadastre-se para registrar"}
+          </Link>
+        </PageHeading>
+      </div>
       <StatusFilters filters={filters} setFilters={setFilters} rows={rows} />
       <Filters filters={filters} setFilters={setFilters} />
       <ErrorMessage error={error} />
