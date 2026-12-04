@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../App";
 import { repository, DEMO } from "../data/repository";
-import { categories, validateReport, validatePhoto } from "../domain";
+import { categories, validateReport, validatePhoto, isInSelectedCity, outsideCityMessage, selectedCity } from "../domain";
 import { PageHeading, ErrorMessage } from "../components/Common";
 import UrbanMap from "../components/Map";
 import { reverseAddress } from "../data/address";
@@ -56,12 +56,13 @@ export default function ReportForm() {
     }
   }, [draft, success]);
   const suggestedAddress = addressLookup?.point === draft.point ? addressLookup.address : "";
-  const pointText = draft.point && (addressLookup?.point !== draft.point
+  const outsideCity = draft.point && !isInSelectedCity(draft.point);
+  const pointText = draft.point && (outsideCity ? outsideCityMessage : addressLookup?.point !== draft.point
     ? "Buscando o endereço do ponto…"
     : suggestedAddress || "Ponto confirmado. Informe o endereço ou a referência manualmente.");
 
   useEffect(() => {
-    if (!draft.point) return;
+    if (!draft.point || !isInSelectedCity(draft.point)) return;
     const point = draft.point;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
@@ -182,7 +183,7 @@ export default function ReportForm() {
       <PageHeading
         eyebrow="UM RELATO. UM PRIMEIRO PASSO."
         title="Registrar ocorrência"
-        text="Informe o problema encontrado na sua cidade."
+        text={"Informe o problema encontrado em " + selectedCity.name + ", " + selectedCity.state + "."}
       />
       <div className="stepper">
         <span className={step === 1 ? "active" : "complete"}>

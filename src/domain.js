@@ -1,3 +1,26 @@
+import sorocabaBoundary from "./data/sorocaba-boundary.json" with { type: "json" };
+
+export const selectedCity = { name: "Sorocaba", state: "SP", center: [-23.5015, -47.4526] };
+export const outsideCityMessage = "Marque um ponto dentro de Sorocaba, SP.";
+
+export function isInSelectedCity(point) {
+  if (!Array.isArray(point) || !point.every(Number.isFinite) || point.length !== 2) return false;
+  const [lat, lng] = point;
+  let inside = false;
+  for (let i = 1; i < sorocabaBoundary.length; i++) {
+    const [x1, y1] = sorocabaBoundary[i - 1];
+    const [x2, y2] = sorocabaBoundary[i];
+    const cross = (lng - x1) * (y2 - y1) - (lat - y1) * (x2 - x1);
+    if (Math.abs(cross) < 1e-12
+      && lng >= Math.min(x1, x2) && lng <= Math.max(x1, x2)
+      && lat >= Math.min(y1, y2) && lat <= Math.max(y1, y2)) return true;
+    if ((y1 > lat) !== (y2 > lat) && lng < (x2 - x1) * (lat - y1) / (y2 - y1) + x1) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
 export const categories = [
   "Buraco na via",
   "Iluminação pública",
@@ -12,7 +35,7 @@ export const statuses = [
   "Resolvido",
 ];
 export const moderations = ["Pendente", "Publicada", "Recusada"];
-export const center = [-23.5015, -47.4526];
+export const center = selectedCity.center;
 export function validateReport(d) {
   const errors = {};
   if (!categories.includes(d.category))
@@ -36,6 +59,7 @@ export function validateReport(d) {
     Math.abs(d.point[1]) > 180
   )
     errors.point = "Marque e confirme o local do problema no mapa.";
+  else if (!isInSelectedCity(d.point)) errors.point = outsideCityMessage;
   return errors;
 }
 export function validatePhoto(file, maxMegabytes = 5) {

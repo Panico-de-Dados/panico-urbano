@@ -42,6 +42,7 @@ import {
 import ReportForm from "./features/ReportForm";
 import { Detail, Admin } from "./features/Management";
 import Account from "./features/Account";
+import { selectedCity } from "./domain";
 const Context = createContext(null);
 export const useApp = () => useContext(Context);
 export function useReports(scope = "public") {
@@ -227,7 +228,7 @@ export default function App() {
         <header className="topbar">
           <span>
             <MapPin size={16} />
-            <strong>Sorocaba, SP</strong>
+            <strong>{selectedCity.name}, {selectedCity.state}</strong>
           </span>
           <div>
             {user && <span className="topbar-account">{user.name}</span>}

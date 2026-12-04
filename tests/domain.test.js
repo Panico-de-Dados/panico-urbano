@@ -18,6 +18,8 @@ test("valida campos e exige pino confirmado", () => {
   assert.ok(validateReport({ ...valid, point: null }).point);
   assert.ok(validateReport({ ...valid, point: [NaN, 0] }).point);
   assert.ok(validateReport({ ...valid, point: [-91, 0] }).point);
+  assert.match(validateReport({ ...valid, point: [-23.5475, -47.4375] }).point, /dentro de Sorocaba/);
+  assert.match(validateReport({ ...valid, point: [-23.5505, -46.6333] }).point, /dentro de Sorocaba/);
   assert.ok(validateReport({ ...valid, title: "  " }).title);
   assert.ok(validateReport({ ...valid, description: "curto" }).description);
 });
