@@ -31,9 +31,11 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 
 Execute npm run dev. Configuração ausente exibe instruções; não há fallback silencioso para demo. Nunca use secret/service_role em VITE_. Os atalhos de demonstração ficam desativados no ambiente conectado.
 
-**Authentication → URL Configuration**: configure Site URL para a URL publicada e permita https://panico-urbano.vercel.app/** e http://127.0.0.1:5173/** em Redirect URLs. Se for usar a prévia conectada na porta 5177 para cadastro ou recuperação de senha, permita também http://127.0.0.1:5177/**. Essa configuração não é editável pela integração disponível e precisa ser conferida no Dashboard. E-mails externos de confirmação e recuperação exigem SMTP/limites adequados. Não desative confirmação para contornar entrega.
+**Authentication → URL Configuration**: configure Site URL para a URL publicada e permita https://panico-urbano-senai.vercel.app/** e http://127.0.0.1:5173/** em Redirect URLs. Se for usar a prévia conectada na porta 5177 para cadastro ou recuperação de senha, permita também http://127.0.0.1:5177/**. Essa configuração não é editável pela integração disponível e precisa ser conferida no Dashboard. E-mails externos de confirmação e recuperação exigem SMTP/limites adequados. Não desative confirmação para contornar entrega.
 
 ## Login com Google
+
+Para o APK, consulte [Login com Google no Android](docs/android.md#login-com-google-no-android).
 
 No Google Cloud, cadastre como URI de redirecionamento autorizada `https://<ref>.supabase.co/auth/v1/callback`. No Supabase, habilite o provedor Google e configure o ID e o segredo do cliente OAuth. Na lista de Redirect URLs do Supabase, inclua a origem do ambiente seguida de `/conta**`, por exemplo `http://127.0.0.1:5173/conta**`. O botão está disponível no ambiente conectado.
 

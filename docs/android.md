@@ -14,7 +14,23 @@ No GitHub, em **Settings → Secrets and variables → Actions**, cadastre:
 
 O workflow exige as duas variáveis e gera um APK conectado ao Supabase. Contas, perfis, permissões, ocorrências e fotos vêm do mesmo projeto usado pelo site. O Android usa preferências nativas para sessão e configurações e um arquivo privado para o rascunho. A opção de ativar avisos depende do arquivo Firebase.
 
-Para o Google OAuth do APK, mantenha o callback do Google apontando para o Supabase e adicione `br.senai.panicourbano://auth/conta**` em **Supabase → Authentication → URL Configuration → Redirect URLs**. O app abre o login no navegador do sistema e troca o código de retorno pelo PKCE. Links de recuperação e confirmação solicitados pelo APK retornam ao aplicativo.
+## Login com Google no Android
+
+Abra [Supabase → Authentication → URL Configuration](https://supabase.com/dashboard/project/pfllltukdzinwrdbfnlt/auth/url-configuration) e confira os valores abaixo.
+
+| Campo | Valor |
+|---|---|
+| Site URL | `https://panico-urbano-senai.vercel.app` |
+| Redirect URLs do site | `https://panico-urbano-senai.vercel.app/conta**` |
+| Redirect URLs do aplicativo | `br.senai.panicourbano://auth/conta**` |
+
+Adicione a URL do aplicativo como uma entrada própria. O `**` cobre os parâmetros que identificam o destino após o login. Preserve também as URLs usadas para confirmação de cadastro, recuperação de senha e desenvolvimento.
+
+No cliente OAuth do Google Cloud, mantenha `https://pfllltukdzinwrdbfnlt.supabase.co/auth/v1/callback` em **URIs de redirecionamento autorizados**. Esse é o endereço para o Google voltar ao Supabase. Depois, o Supabase usa o endereço `br.senai.panicourbano://auth/conta` para reabrir o aplicativo, que conclui o login por PKCE.
+
+### Quando o navegador volta para localhost
+
+Confira se a **Site URL** aponta para a Vercel e se o endereço do Android está na lista **Redirect URLs**. Se a URL solicitada não for autorizada, o Supabase pode usar a Site URL como destino padrão. Após salvar, feche a aba anterior e inicie **Continuar com Google** de novo no APK conectado. O ajuste do painel pode ser testado com o APK já instalado. Ao relatar um erro, informe apenas o domínio e o caminho, sem parâmetros ou fragmentos.
 
 ## Configuração do push
 
