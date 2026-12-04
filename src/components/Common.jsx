@@ -8,7 +8,7 @@ import {
   ImageOff,
   ArrowRight,
 } from "lucide-react";
-import { date, metrics, statusClass } from "../domain";
+import { date, fieldConfirmation, metrics, statusClass } from "../domain";
 export function Badge({ value }) {
   return (
     <span className={"badge " + statusClass(value)}>
@@ -98,6 +98,7 @@ export function ReportCard({
           </p>
           <Badge value={r.status} />
           <Badge value={r.verified ? "Verificado" : "Não verificado"} />
+          {r.field_confirmation != null && <Badge value={fieldConfirmation(r.field_confirmation)} />}
         </div>
       </button>
     );

@@ -249,6 +249,7 @@ function distanceFrom(point, origin) {
 }
 
 export function MapPage() {
+  const { user } = useApp();
   const { rows, loading, error } = useReports();
   const [filters, setFilters] = useState({}),
     [selected, setSelected] = useState(null),
@@ -271,9 +272,9 @@ export function MapPage() {
         title="Mapa de ocorrências"
         text="Explore os relatos e acompanhe o que acontece em cada bairro."
       >
-        <Link className="btn primary" to="/registrar">
+        <Link className="btn primary" to={user ? "/registrar" : "/conta?modo=cadastro&retorno=/registrar"}>
           <Plus size={18} />
-          Registrar ocorrência
+          {user ? "Registrar ocorrência" : "Cadastre-se para registrar"}
         </Link>
       </PageHeading>
       <StatusFilters filters={filters} setFilters={setFilters} rows={rows} />
@@ -304,7 +305,7 @@ export function MapPage() {
           ) : (
             <Empty />
           )}
-          {active && (
+          {active && user && (
             <Link className="btn primary" to={"/ocorrencias/" + active.id}>
               Acompanhar {active.protocol}
             </Link>
@@ -313,6 +314,7 @@ export function MapPage() {
         <section className="full-map-region" aria-label="Mapa e legenda">
           <UrbanMap
             locateEnabled
+            detailsEnabled={Boolean(user)}
             onLocate={setDevicePoint}
             rows={filtered}
             selected={active}
@@ -401,7 +403,7 @@ const questions = [
   ],
   [
     "Preciso criar uma conta?",
-    "Crie uma conta e entre para acessar o mapa, registrar ocorrências e acompanhar seus relatos.",
+    "Qualquer pessoa pode consultar o mapa. Crie uma conta para registrar ocorrências e acompanhar seus relatos.",
   ],
   [
     "O que significam os status?",

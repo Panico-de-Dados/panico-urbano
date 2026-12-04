@@ -42,7 +42,8 @@ import {
 import ReportForm from "./features/ReportForm";
 import { Detail, Admin } from "./features/Management";
 import Account from "./features/Account";
-import { selectedCity } from "./domain";
+import { canAdmin, selectedCity } from "./domain";
+import Team from "./features/Team";
 const Context = createContext(null);
 export const useApp = () => useContext(Context);
 export function useReports(scope = "public") {
@@ -143,13 +144,14 @@ export default function App() {
       setAuthError(e);
     }
   }
-  const links = [
+  const allLinks = [
     ["/", House, "Início"],
     ["/mapa", Map, "Mapa"],
     ["/minhas", ClipboardList, "Minhas ocorrências"],
     ["/sobre", Info, "Sobre o projeto"],
     ["/perguntas", CircleHelp, "Perguntas frequentes"],
   ];
+  const links = user ? allLinks : allLinks.filter(([path]) => path === "/mapa");
   return (
     <Context.Provider value={{ user, setUser, refresh, revision }}>
       <a className="skip-link" href="#conteudo">
@@ -182,17 +184,23 @@ export default function App() {
         <Brand />
         <div className="sidebar-rule" />
         <nav aria-label="Navegação principal">
-          {user && links.map(([to, Icon, text]) => (
+          {links.map(([to, Icon, text]) => (
             <NavLink end={to === "/"} key={to} to={to}>
               <Icon size={19} />
               {text}
             </NavLink>
           ))}
-          {user?.role === "admin" && (
+          {canAdmin(user) && (
             <NavLink to="/admin">
               <ShieldCheck size={19} />
               Painel da equipe
             </NavLink>
+          )}
+          {user?.role === "reviewer" && (
+            <NavLink to="/revisao"><ShieldCheck size={19} /> Revisar ocorrências</NavLink>
+          )}
+          {user?.role === "owner" && (
+            <NavLink to="/equipe"><UserPlus size={19} /> Gerenciar equipe</NavLink>
           )}
         </nav>
         <div className="sidebar-bottom">
@@ -256,9 +264,9 @@ export default function App() {
             </div>
           ) : !ready ? (
             <Loading />
-          ) : !user && location.pathname !== "/conta" ? (
+          ) : !user && !["/conta", "/mapa"].includes(location.pathname) ? (
             <Navigate
-              to={"/conta?retorno=" + encodeURIComponent(location.pathname + location.search + location.hash)}
+              to={location.pathname === "/registrar" ? "/conta?modo=cadastro&retorno=/registrar" : "/mapa"}
               replace
             />
           ) : (
@@ -270,6 +278,8 @@ export default function App() {
               <Route path="/ocorrencias/:id" element={<Detail />} />
               <Route path="/conta" element={<Account />} />
               <Route path="/admin" element={<Admin />} />
+              <Route path="/revisao" element={<Admin reviewOnly />} />
+              <Route path="/equipe" element={<Team />} />
               <Route path="/sobre" element={<InfoPage />} />
               <Route path="/perguntas" element={<InfoPage faq />} />
               <Route path="*" element={<NotFound />} />

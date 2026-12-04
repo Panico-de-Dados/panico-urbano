@@ -11,7 +11,7 @@ import {
 import L from "leaflet";
 import { Link } from "react-router-dom";
 import { LocateFixed, Crosshair, MapPin } from "lucide-react";
-import { center, statusClass } from "../domain";
+import { center, fieldConfirmation, statusClass } from "../domain";
 import { Badge } from "./Common";
 const icon = (status, selected = false) =>
   L.divIcon({
@@ -62,6 +62,7 @@ export default function UrbanMap({
   onSelect,
   onLocate,
   locateEnabled = false,
+  detailsEnabled = true,
   height = 340,
 }) {
   const [device, setDevice] = useState(null),
@@ -181,7 +182,8 @@ export default function UrbanMap({
                 {r.neighborhood} · {r.status}
               </p>
               <Badge value={r.verified ? "Verificado" : "Não verificado"} />
-              <p><Link to={"/ocorrencias/" + r.id}>Acompanhar ocorrência</Link></p>
+              {r.field_confirmation != null && <Badge value={fieldConfirmation(r.field_confirmation)} />}
+              {detailsEnabled && <p><Link to={"/ocorrencias/" + r.id}>Acompanhar ocorrência</Link></p>}
             </Popup>
           </Marker>
         ))}

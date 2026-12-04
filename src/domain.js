@@ -28,6 +28,11 @@ export const categories = [
   "Vazamento",
   "Outros",
 ];
+export const canAdmin = (user) => ["owner", "admin"].includes(user?.role);
+export const canReview = (user) => canAdmin(user) || user?.role === "reviewer";
+export const fieldConfirmation = (value) =>
+  value == null ? null : value ? "Existência confirmada" : "Ocorrência inexistente";
+
 export const statuses = [
   "Registrado",
   "Em análise",
@@ -112,5 +117,7 @@ export const statusClass = (s) =>
     Publicada: "resolved",
     Recusada: "rejected",
     Verificado: "resolved",
+    "Existência confirmada": "resolved",
+    "Ocorrência inexistente": "rejected",
     "Não verificado": "analysis",
   })[s] || "registered";

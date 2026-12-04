@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams, useLocation } from "react-router-dom";
+import { Link, Navigate, useParams, useLocation } from "react-router-dom";
 import {
   MapPin,
   CalendarDays,
@@ -17,6 +17,9 @@ import { useApp, useReports } from "../App";
 import { repository } from "../data/repository";
 import {
   categories,
+  canAdmin,
+  canReview,
+  fieldConfirmation,
   statuses,
   moderations,
   filterReports,
@@ -94,14 +97,17 @@ export function Detail() {
         </Link>
       </div>
     );
+  const reviewStatus = fieldConfirmation(r.field_confirmation);
+  const backPath = fromMine ? "/minhas" : canAdmin(user) ? "/admin" : canReview(user) ? "/revisao" : "/mapa";
+  const backLabel = { "/minhas": "Minhas ocorrências", "/admin": "a triagem", "/revisao": "as revisões", "/mapa": "o mapa" }[backPath];
   return (
     <div className="page detail-page">
       <Link
         className="back-link"
-        to={fromMine ? "/minhas" : user?.role === "admin" ? "/admin" : "/mapa"}
+        to={backPath}
       >
         <ChevronLeft size={17} />
-        Voltar para {fromMine ? "Minhas ocorrências" : user?.role === "admin" ? "a triagem" : "o mapa"}
+        Voltar para {backLabel}
       </Link>
       <PageHeading title="Acompanhamento da ocorrência" />
       <div className="detail-layout">
@@ -114,6 +120,7 @@ export function Detail() {
                   <span className="badge">{r.protocol}</span>
                   <Badge value={r.status} />
                   <Badge value={r.verified ? "Verificado" : "Não verificado"} />
+                  {reviewStatus && <Badge value={reviewStatus} />}
                 </div>
                 <h2>{r.title}</h2>
                 <div className="detail-metadata">
@@ -205,7 +212,8 @@ export function Detail() {
               atendimento da Prefeitura.
             </p>
           </div>
-          {user?.role === "admin" && <ModerationForm report={r} />}
+          {canReview(user) && <ReviewForm key={r.id} report={r} />}
+          {canAdmin(user) && <ModerationForm report={r} />}
         </aside>
       </div>
     </div>
@@ -262,6 +270,44 @@ function Tracking({ report, statusChanged }) {
         </p>
       </div>
     </>
+  );
+}
+function ReviewForm({ report }) {
+  const { user, refresh } = useApp();
+  const initial = report.field_confirmation;
+  const [answer, setAnswer] = useState(initial == null ? "" : String(initial));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function save(event) {
+    event.preventDefault();
+    if (busy || !answer) return;
+    setBusy(true);
+    setError("");
+    try {
+      await repository.review(report.id, answer === "true", user);
+      refresh();
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form className="panel moderation-form" onSubmit={save}>
+      <h2>Revisão da ocorrência</h2>
+      <ErrorMessage error={error} />
+      <label>
+        A ocorrência existe?
+        <select required value={answer} onChange={(event) => setAnswer(event.target.value)}>
+          <option value="">Selecione o resultado</option>
+          <option value="true">Sim, a ocorrência existe</option>
+          <option value="false">Não, a ocorrência é inexistente</option>
+        </select>
+      </label>
+      <button type="submit" className="btn primary full" disabled={busy || !answer}>
+        {busy ? "Salvando…" : "Salvar revisão"}
+      </button>
+    </form>
   );
 }
 function ModerationForm({ report: r }) {
@@ -369,21 +415,12 @@ function ModerationForm({ report: r }) {
     </form>
   );
 }
-export function Admin() {
+export function Admin({ reviewOnly = false }) {
   const { user } = useApp();
-  if (user?.role !== "admin")
-    return (
-      <div className="page">
-        <Empty
-          title="Área restrita · equipe"
-          text="Entre com uma conta autorizada para acessar o painel."
-        />
-        <Link className="btn primary" to="/conta?retorno=/admin">
-          Entrar
-        </Link>
-      </div>
-    );
-  return <AdminContent />;
+  if (reviewOnly ? !canReview(user) : !canAdmin(user)) {
+    return <Navigate to="/mapa" replace />;
+  }
+  return <AdminContent reviewOnly={reviewOnly} />;
 }
 const chartColors = ["#dc101b", "#2563eb", "#d99a0a", "#087a56", "#9333ea"];
 const month = new Intl.DateTimeFormat("pt-BR", {
@@ -456,8 +493,8 @@ function Chart({ title, rows, field }) {
     </section>
   );
 }
-function AdminContent() {
-  const { rows, loading, error } = useReports("admin"),
+function AdminContent({ reviewOnly }) {
+  const { rows, loading, error } = useReports(reviewOnly ? "review" : "admin"),
     [f, setF] = useState({}),
     [sort, setSort] = useState("triage");
   const filtered = filterReports(rows, f).sort((a, b) => {
@@ -476,8 +513,8 @@ function AdminContent() {
     <div className="page admin-page">
       <PageHeading
         eyebrow="EQUIPE PÂNICO DE DADOS"
-        title="Painel administrativo"
-        text="Cada relato merece atenção. Analise, publique e acompanhe."
+        title={reviewOnly ? "Revisão de ocorrências" : "Painel administrativo"}
+        text={reviewOnly ? "Selecione um relato para registrar se a ocorrência existe." : "Analise, publique e acompanhe as ocorrências."}
       />
       <ErrorMessage error={error} />
       <div className="admin-stats">
@@ -525,7 +562,7 @@ function AdminContent() {
       <Filters filters={f} setFilters={setF} admin />
       <section className="panel triage">
         <div className="section-title">
-          <h2>Fila de triagem</h2>
+          <h2>{reviewOnly ? "Fila de revisão" : "Fila de triagem"}</h2>
           <span role="status">{filtered.length} de {rows.length} relatos</span>
           <select aria-label="Ordenar relatos" value={sort} onChange={(event) => setSort(event.target.value)}>
             <option value="triage">Pendentes primeiro</option>
@@ -568,7 +605,10 @@ function AdminContent() {
                     <td>
                       <Badge value={r.status} />
                     </td>
-                    <td><Badge value={r.verified ? "Verificado" : "Não verificado"} /></td>
+                    <td>
+                      <Badge value={r.verified ? "Verificado" : "Não verificado"} />
+                      {r.field_confirmation != null && <Badge value={fieldConfirmation(r.field_confirmation)} />}
+                    </td>
                     <td>
                       <Link
                         className="btn secondary small"

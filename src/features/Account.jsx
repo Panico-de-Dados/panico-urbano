@@ -3,8 +3,6 @@ import { Link, Navigate, useSearchParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   LogIn,
-  ShieldCheck,
-  UserRound,
   LockKeyhole,
   Eye,
   EyeOff,
@@ -158,18 +156,6 @@ export default function Account() {
       setBusy(false);
     }
   }
-  async function demo(role) {
-    setBusy(true);
-    try {
-      const u = await repository.demoLogin(role);
-      setUser(u);
-      navigate(role === "admin" ? "/admin" : back);
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
   return (
     <div className="account-page">
       <div className="account-intro">
@@ -179,11 +165,9 @@ export default function Account() {
         </h1>
       </div>
       <section className="account-card">
-        {(user || !login) && (
-          <Link className="back-link" to={user ? back : "/conta?retorno=" + returnQuery}>
-            <ArrowLeft size={16} /> Voltar
-          </Link>
-        )}
+        <Link className="back-link" to={user ? back : login ? "/mapa" : "/conta?retorno=" + returnQuery}>
+          <ArrowLeft size={16} /> {login && !user ? "Voltar ao mapa" : "Voltar"}
+        </Link>
         <img
           className="account-mobile-mark"
           src="/brand.svg"
@@ -346,29 +330,7 @@ export default function Account() {
           )}
         </p>
         {DEMO && (
-          <div className="demo-access">
-            <span>EXPERIMENTE A DEMONSTRAÇÃO</span>
-            <p>
-              Dados fictícios, salvos apenas neste navegador. Nenhum e-mail ·
-              enviado.
-            </p>
-            <button
-              className="btn secondary full"
-              disabled={busy}
-              onClick={() => demo("citizen")}
-            >
-              <UserRound size={17} />
-              Entrar como cidadão
-            </button>
-            <button
-              className="btn secondary full"
-              disabled={busy}
-              onClick={() => demo("admin")}
-            >
-              <ShieldCheck size={17} />
-              Entrar como equipe
-            </button>
-          </div>
+          <p className="muted">Use dados fictícios na demonstração. A conta fica neste navegador.</p>
         )}
       </section>
     </div>

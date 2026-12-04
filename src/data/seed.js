@@ -4,12 +4,6 @@ export const demoCitizen = {
   role: "citizen",
   email: "marina@exemplo.test",
 };
-export const demoAdmin = {
-  id: "demo-admin",
-  name: "Equipe Pânico de Dados",
-  role: "admin",
-  email: "equipe@exemplo.test",
-};
 const entries = [
   [
     "Buraco na via",

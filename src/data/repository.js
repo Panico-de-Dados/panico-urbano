@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
-import { seedReports, demoCitizen, demoAdmin } from "./seed";
-import { validateReport } from "../domain";
+import { seedReports, demoCitizen } from "./seed";
+import { canAdmin, canReview, validateReport } from "../domain";
 export const DEMO = import.meta.env.VITE_DEMO_MODE === "true";
 const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -27,23 +27,58 @@ export const supabase =
     ? createClient(url, key, { auth: { storage: authStorage } })
     : null;
 const DB = "pu-demo-v1",
-  SESSION = "pu-session-v1";
+  SESSION = "pu-session-v2";
 const read = () =>
   JSON.parse(localStorage.getItem(DB) || "null") || seedReports();
 const sanitize = (r, user) => {
   const { internal_note, rejection_reason, owner_id, author_name, ...publicData } = r;
-  const admin = user?.role === "admin";
+  const admin = canAdmin(user);
   const owner = Boolean(user && owner_id === user.id);
   return {
     ...publicData,
     owner_id: admin || owner ? owner_id : null,
-    author_name: admin || r.anonymous === false
+    author_name: admin || (user && r.anonymous === false && r.moderation === "Publicada")
       ? author_name || (owner_id === demoCitizen.id ? demoCitizen.name : null)
       : null,
     ...(admin ? { internal_note, rejection_reason } : owner ? { rejection_reason } : {}),
   };
 };
 const write = (rows) => localStorage.setItem(DB, JSON.stringify(rows));
+const DEMO_ACCOUNTS = "pu-demo-accounts";
+
+async function demoPassword(password, salt) {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const hash = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: encoder.encode(salt), iterations: 600000, hash: "SHA-256" },
+    key,
+    256,
+  );
+  return Array.from(new Uint8Array(hash)).join(",");
+}
+
+async function demoAuth(mode, { email, password, name, phone }) {
+  const normalized = email.toLowerCase();
+  const readAccounts = () => JSON.parse(localStorage.getItem(DEMO_ACCOUNTS) || "[]");
+  const existing = readAccounts().find((entry) => entry.user.email === normalized);
+  if (mode === "login") {
+    if (!existing || (await demoPassword(password, existing.salt)) !== existing.hash) {
+      throw Error("E-mail ou senha inválidos. Cadastre-se para usar a demonstração.");
+    }
+    return existing.user;
+  }
+  if (mode !== "signup") throw Error("Use uma conta de demonstração.");
+  if (existing) throw Error("Este e-mail já tem uma conta de demonstração.");
+  const salt = crypto.randomUUID();
+  const hash = await demoPassword(password, salt);
+  const accounts = readAccounts();
+  if (accounts.some((entry) => entry.user.email === normalized)) {
+    throw Error("Este e-mail já tem uma conta de demonstração.");
+  }
+  const user = { id: "demo-" + normalized, email: normalized, name, ...(phone ? { phone } : {}), role: "citizen" };
+  localStorage.setItem(DEMO_ACCOUNTS, JSON.stringify([...accounts, { user, salt, hash }]));
+  return user;
+}
 function check(error) {
   if (error) throw error;
 }
@@ -68,20 +103,13 @@ export const repository = {
     const { data, error } = await supabase.auth.getSession();
     check(error);
     if (!data.session) return null;
-    const { data: profile, error: pe } = await supabase
-      .from("profiles")
-      .select("id,name,role")
-      .eq("id", data.session.user.id)
-      .single();
+    const [{ data: profile, error: pe }, { data: owner, error: oe }] = await Promise.all([
+      supabase.from("profiles").select("id,name,role").eq("id", data.session.user.id).single(),
+      supabase.rpc("is_team_owner"),
+    ]);
     check(pe);
-    return { ...profile, email: data.session.user.email };
-  },
-  async demoLogin(role) {
-    if (!DEMO) throw Error("Demonstração desativada.");
-    const u = role === "admin" ? demoAdmin : demoCitizen;
-    sessionStorage.setItem(REMEMBER_AUTH, "true");
-    authStorage.setItem(SESSION, JSON.stringify(u));
-    return u;
+    check(oe);
+    return { ...profile, role: owner ? "owner" : profile.role, email: data.session.user.email };
   },
   async googleAuth({ back, remember }) {
     if (DEMO || !supabase)
@@ -110,21 +138,11 @@ export const repository = {
       if (mode === "recover")
         return {
           message:
-            "Demonstração: nenhum e-mail foi enviado. Use Entrar como cidadão.",
+            "Demonstração: nenhum e-mail foi enviado.",
         };
-      if (mode === "signup") {
-        const user = {
-          id: "demo-" + email.toLowerCase(),
-          email,
-          name,
-          ...(phone ? { phone } : {}),
-          role: "citizen",
-        };
-        authStorage.setItem(SESSION, JSON.stringify(user));
-        return { user };
-      }
-      authStorage.setItem(SESSION, JSON.stringify(demoCitizen));
-      return { user: demoCitizen };
+      const user = await demoAuth(mode, { email, password, name, phone });
+      authStorage.setItem(SESSION, JSON.stringify(user));
+      return { user };
     }
     if (mode === "recover") {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -168,11 +186,12 @@ export const repository = {
     }
   },
   async list(scope, user) {
+    if ((scope === "admin" && !canAdmin(user)) || (scope === "review" && !canReview(user)) || (scope === "mine" && !user)) return [];
     if (DEMO) {
       return read()
         .filter((r) =>
-          scope === "admin"
-            ? user?.role === "admin"
+          scope === "admin" || scope === "review"
+            ? true
             : scope === "mine"
               ? r.owner_id === user?.id
               : r.moderation === "Publicada",
@@ -180,7 +199,7 @@ export const repository = {
         .map((r) => sanitize(r, user));
     }
     let q = supabase
-      .from("visible_reports")
+      .from(user ? "visible_reports" : "map_reports")
       .select("*")
       .order("created_at", { ascending: false });
     if (scope === "public") q = q.eq("moderation", "Publicada");
@@ -196,7 +215,7 @@ export const repository = {
         !r ||
         (r.moderation !== "Publicada" &&
           r.owner_id !== user?.id &&
-          user?.role !== "admin")
+          !canReview(user))
       )
         throw Error("Ocorrência não encontrada ou acesso não permitido.");
       return sanitize(r, user);
@@ -214,7 +233,7 @@ export const repository = {
       .order("created_at");
     check(he);
     let privateData = {};
-    if (user?.id === data.owner_id || user?.role === "admin") {
+    if (user?.id === data.owner_id || canAdmin(user)) {
       const { data: p, error: pe } = await supabase
         .from("report_private")
         .select("rejection_reason")
@@ -223,7 +242,7 @@ export const repository = {
       check(pe);
       privateData = p || {};
     }
-    if (user?.role === "admin") {
+    if (canAdmin(user)) {
       const { data: n, error: ne } = await supabase
         .from("internal_notes")
         .select("note")
@@ -316,8 +335,40 @@ export const repository = {
     check(error);
     return data;
   },
+  async teamMembers() {
+    const { data, error } = await supabase.rpc("team_members");
+    check(error);
+    return data;
+  },
+  async setTeamRole(email, role) {
+    const { error } = await supabase.rpc("set_team_role", { p_email: email, p_role: role });
+    check(error);
+  },
+  async review(id, exists, user) {
+    if (!canReview(user)) throw Error("Apenas a equipe pode revisar ocorrências.");
+    if (DEMO) {
+      const rows = read();
+      const report = rows.find((row) => row.id === id);
+      if (!report) throw Error("Ocorrência não encontrada.");
+      if (report.field_confirmation === exists) return;
+      report.field_confirmation = exists;
+      report.history.push({
+        id: crypto.randomUUID(),
+        status: report.status,
+        actor: "Equipe do projeto",
+        created_at: new Date().toISOString(),
+        note: exists
+          ? "A equipe confirmou que a ocorrência existe."
+          : "A equipe constatou que a ocorrência não existe.",
+      });
+      write(rows);
+      return;
+    }
+    const { error } = await supabase.rpc("review_report", { p_id: id, p_exists: exists });
+    check(error);
+  },
   async moderate(id, changes, user) {
-    if (user?.role !== "admin")
+    if (!canAdmin(user))
       throw Error("Apenas a equipe pode atualizar relatos.");
     if (DEMO) {
       const rows = read(),

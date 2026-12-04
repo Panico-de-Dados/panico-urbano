@@ -15,7 +15,7 @@ npm ci
 npm run dev:demo
 ```
 
-Abra o endereço mostrado no terminal. O arquivo .env.demo ativa explicitamente o modo local, sem credenciais. Em Conta, use **Entrar como cidadão** ou **Entrar como equipe**. Registre um relato, entre como equipe, publique/atualize na triagem e retorne como cidadão para ver o histórico. Dados fictícios estão em src/data/seed.js e ficam no localStorage. Limpar os dados do site reinicia a demonstração. A ferramenta de falha de envio existe somente na revisão em modo demo.
+Abra o endereço mostrado no terminal. O arquivo .env.demo ativa explicitamente o modo local, sem credenciais. O mapa aceita visitantes. Para registrar ocorrências na demonstração, cadastre uma conta local com dados fictícios. Os papéis da equipe são gerenciados no ambiente conectado. Dados fictícios estão em src/data/seed.js e ficam no localStorage. Limpar os dados do site reinicia a demonstração. A ferramenta de falha de envio existe somente na revisão em modo demo.
 
 ## Supabase real
 
@@ -37,23 +37,11 @@ Execute npm run dev. Configuração ausente exibe instruções; não há fallbac
 
 No Google Cloud, cadastre como URI de redirecionamento autorizada `https://<ref>.supabase.co/auth/v1/callback`. No Supabase, habilite o provedor Google e configure o ID e o segredo do cliente OAuth. Na lista de Redirect URLs do Supabase, inclua a origem do ambiente seguida de `/conta**`, por exemplo `http://127.0.0.1:5173/conta**`. O botão está disponível no ambiente conectado.
 
-## Primeiro administrador
+## Proprietário, administradores e revisores
 
-Todo cadastro recebe citizen. O responsável indicou **matheus.n.souza10@aluno.br**, conta ainda inexistente durante a configuração. Não foi criada promoção automática.
+O Supabase reconhece como proprietária apenas a conta confirmada `matheus.n.souza10@aluno.br`. Assim que essa conta entrar, o menu **Gerenciar equipe** permitirá conceder ou remover acesso por e-mail. A pessoa indicada precisa ter concluído o cadastro e confirmado seu e-mail. A migração inicia a equipe somente com a conta proprietária. Administradores que já existiam precisam ser adicionados novamente pela tela.
 
-1. Cadastre a conta e confirme seu e-mail.
-2. Um proprietário executa no SQL Editor:
-
-```sql
-update public.profiles p set role = 'admin'
-from auth.users u
-where p.id = u.id
-  and lower(u.email) = 'matheus.n.souza10@aluno.br'
-  and u.email_confirmed_at is not null
-returning p.id, p.name, p.role;
-```
-
-Se retornar zero linhas, confira cadastro/confirmacão. Saia e entre novamente. Cidadãos não podem alterar profiles. Permissões usam o papel no banco, nunca user_metadata.
+Administradores podem moderar, publicar, alterar andamento e verificar relatos. Revisores podem registrar se uma ocorrência existe ou é inexistente. O resultado aparece no histórico. A equipe administrativa vê a autoria de relatos anônimos.
 
 ## Comandos e verificações
 

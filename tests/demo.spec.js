@@ -5,11 +5,41 @@ test.beforeEach(async ({ page }) => {
     json: { features: [{ properties: { type: "street", name: "Rua Quinze de Novembro", city: "Sorocaba", state: "São Paulo" } }] },
   }));
 });
+const citizenEmail = "marina@exemplo.test";
+const demoPassword = "senha-demo-123";
+
+async function signup(page) {
+  await page.getByLabel("Nome completo").fill("Marina Silva");
+  await page.getByLabel("E-mail", { exact: true }).fill(citizenEmail);
+  await page.getByLabel("Senha", { exact: true }).fill(demoPassword);
+  await page.getByLabel("Confirmar senha", { exact: true }).fill(demoPassword);
+  await page.getByRole("checkbox", { name: /aceito os Termos/ }).check();
+  await page.getByRole("button", { name: "Criar conta", exact: true }).click();
+}
+
 async function login(page, role = "cidadão") {
+  if (role !== "cidadão") {
+    await page.evaluate((teamRole) => {
+      sessionStorage.removeItem("pu-session-v2");
+      localStorage.setItem("pu-session-v2", JSON.stringify({
+        id: "qa-" + teamRole, name: "Equipe de teste", role: teamRole,
+      }));
+    }, role === "equipe" ? "admin" : "reviewer");
+    await page.goto(role === "equipe" ? "/admin" : "/revisao");
+    return;
+  }
+
   await page.goto("/conta");
-  await page
-    .getByRole("button", { name: "Entrar como " + role, exact: true })
-    .click();
+  const hasAccount = await page.evaluate(() => Boolean(localStorage.getItem("pu-demo-accounts")));
+  await page.goto(hasAccount ? "/conta" : "/conta?modo=cadastro");
+  if (hasAccount) {
+    await page.getByLabel("E-mail", { exact: true }).fill(citizenEmail);
+    await page.getByLabel("Senha", { exact: true }).fill(demoPassword);
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  } else {
+    await signup(page);
+  }
+  await expect(page).toHaveURL(/\/$/);
 }
 async function fill(page) {
   await page
@@ -33,12 +63,23 @@ test("percurso cidadão, falha, publicação e acompanhamento", async ({
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await expect(page).toHaveURL(/\/conta\?retorno=/);
+  await expect(page).toHaveURL(/\/mapa$/);
+  await expect(page.getByRole("heading", { name: "Mapa de ocorrências" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Buraco na Rua da Penha/ })).toBeVisible();
+  await page.goto("/registrar");
+  await expect(page).toHaveURL(/modo=cadastro/);
+  await expect(page.getByRole("button", { name: /Entrar como equipe|Entrar como cidadão/ })).toHaveCount(0);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByRole("button", { name: "Ativar tema claro" }).click();
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await page.getByRole("button", { name: "Entrar como cidadão", exact: true }).click();
+  await page.getByRole("link", { name: "Voltar", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Entrar", exact: true })).toBeVisible();
+  await page.goto("/mapa");
+  await page.getByRole("link", { name: "Cadastre-se para registrar" }).click();
+  await signup(page);
+  await expect(page.getByRole("heading", { name: "Registrar ocorrência" })).toBeVisible();
+  await page.goto("/");
   await expect(
     page.getByRole("heading", { name: "PÂNICO URBANO", exact: true }),
   ).toBeVisible();
@@ -85,6 +126,15 @@ test("percurso cidadão, falha, publicação e acompanhamento", async ({
   await expect(
     page.getByRole("link", { name: "Abrir no Google Maps" }),
   ).toHaveAttribute("href", /query=-23/);
+  await login(page, "revisor");
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/mapa$/);
+  await page.goto(detail);
+  await expect(page.getByText("Enviado por Marina Silva", { exact: false })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Salvar atualização" })).toHaveCount(0);
+  await page.getByRole("combobox", { name: "A ocorrência existe?" }).selectOption("true");
+  await page.getByRole("button", { name: "Salvar revisão" }).click();
+  await expect(page.getByText("Existência confirmada", { exact: true })).toBeVisible();
   await login(page, "equipe");
   await page.goto(detail);
   await expect(page.getByText("Enviado por Marina Silva", { exact: false })).toBeVisible();
