@@ -3145,3 +3145,9 @@ td small {
 [data-theme="dark"] .badge.progress { background: var(--info-bg); color: var(--info-text); border-color: var(--info-line); }
 [data-theme="dark"] .badge.resolved { background: var(--success-bg); color: var(--success-text); border-color: #346b58; }
 [data-theme="dark"] .badge.rejected { background: #482a43; color: #f8c6e8; border-color: #77516e; }
+
+.account-google .google-letter {
+  font-weight: 800;
+  font-size: 1.1em;
+  line-height: 1;
+}

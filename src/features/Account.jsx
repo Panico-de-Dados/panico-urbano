@@ -99,8 +99,8 @@ export default function Account() {
   const returnQuery = encodeURIComponent(back);
   const googleMode = params.get("modo") === "google";
   const oauthError =
-    params.get("error") ||
-    new URLSearchParams(location.hash.slice(1)).get("error");
+    params.get("error_code") || params.get("error") ||
+    new URLSearchParams(window.location.hash.slice(1)).get("error");
   if (googleMode && user && !oauthError) return <Navigate to={back} replace />;
   async function google() {
     if (busy) return;
@@ -318,14 +318,15 @@ export default function Account() {
                 }[mode]}
           </button>
         </form>
-        {(login || signup) && (
+        {!DEMO && (login || signup) && (
           <button
             disabled={busy}
             className="btn secondary full account-google"
             type="button"
             onClick={google}
           >
-            {signup ? "Cadastrar com Google" : "Continuar com Google"}
+            <span className="google-letter" aria-hidden="true">G</span>
+            {signup ? "Cadastrar com Google" : "Entrar com Google"}
           </button>
         )}
         <p className="account-switch">

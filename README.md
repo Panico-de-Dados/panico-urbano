@@ -33,6 +33,10 @@ Execute npm run dev. Configuração ausente exibe instruções; não há fallbac
 
 **Authentication → URL Configuration**: configure Site URL para a URL publicada e permita https://panico-urbano.vercel.app/** e http://127.0.0.1:5173/** em Redirect URLs. Se for usar a prévia conectada na porta 5177 para cadastro ou recuperação de senha, permita também http://127.0.0.1:5177/**. Essa configuração não é editável pela integração disponível e precisa ser conferida no Dashboard. E-mails externos de confirmação e recuperação exigem SMTP/limites adequados. Não desative confirmação para contornar entrega.
 
+## Login com Google
+
+No Google Cloud, cadastre como URI de redirecionamento autorizada `https://<ref>.supabase.co/auth/v1/callback`. No Supabase, habilite o provedor Google e configure o ID e o segredo do cliente OAuth. Na lista de Redirect URLs do Supabase, inclua a origem do ambiente seguida de `/conta**`, por exemplo `http://127.0.0.1:5173/conta**`. O botão está disponível no ambiente conectado.
+
 ## Primeiro administrador
 
 Todo cadastro recebe citizen. O responsável indicou **matheus.n.souza10@aluno.br**, conta ainda inexistente durante a configuração. Não foi criada promoção automática.
