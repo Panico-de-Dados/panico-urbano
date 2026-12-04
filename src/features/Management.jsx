@@ -447,8 +447,15 @@ function Chart({ title, rows, field }) {
 }
 function AdminContent() {
   const { rows, loading, error } = useReports("admin"),
-    [f, setF] = useState({});
-  const filtered = filterReports(rows, f),
+    [f, setF] = useState({}),
+    [sort, setSort] = useState("triage");
+  const filtered = filterReports(rows, f).sort((a, b) => {
+    const priority = Number(b.moderation === "Pendente") - Number(a.moderation === "Pendente");
+    if (sort === "triage" && priority) return priority;
+    return sort === "oldest"
+      ? a.created_at.localeCompare(b.created_at)
+      : b.created_at.localeCompare(a.created_at);
+  }),
     m = metrics(rows);
   const currentMonth = month.format(new Date());
   const monthlyCount = rows.filter(
@@ -494,15 +501,30 @@ function AdminContent() {
           field="neighborhood"
         />
       </div>
+      <div className="status-filters" role="group" aria-label="Filtro rápido de triagem">
+        {["", ...moderations].map((moderation) => (
+          <button type="button" key={moderation} className="btn secondary small"
+            aria-pressed={(f.moderation || "") === moderation}
+            onClick={() => setF((current) => ({ ...current, moderation }))}>
+            {moderation || "Todas"}
+            <span>{rows.filter((row) => !moderation || row.moderation === moderation).length}</span>
+          </button>
+        ))}
+      </div>
       <Filters filters={f} setFilters={setF} admin />
       <section className="panel triage">
         <div className="section-title">
           <h2>Fila de triagem</h2>
-          <span>{filtered.length} relatos</span>
+          <span role="status">{filtered.length} de {rows.length} relatos</span>
+          <select aria-label="Ordenar relatos" value={sort} onChange={(event) => setSort(event.target.value)}>
+            <option value="triage">Pendentes primeiro</option>
+            <option value="newest">Mais recentes</option>
+            <option value="oldest">Mais antigos</option>
+          </select>
         </div>
         {loading ? (
           <Loading />
-        ) : filtered.length ? (
+        ) : error ? null : filtered.length ? (
           <div className="table-scroll">
             <table>
               <thead>
