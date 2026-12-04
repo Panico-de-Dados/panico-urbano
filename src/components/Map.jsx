@@ -10,7 +10,7 @@ import {
 } from "react-leaflet";
 import L from "leaflet";
 import { Link } from "react-router-dom";
-import { LocateFixed, Crosshair } from "lucide-react";
+import { LocateFixed, Crosshair, MapPin } from "lucide-react";
 import { center, statusClass } from "../domain";
 const icon = (status, selected = false) =>
   L.divIcon({
@@ -34,7 +34,7 @@ function Controller({ point, onPoint, selected, device, mapRef }) {
     if (selected) map.flyTo(selected.point, 15, { duration: 0.6 });
   }, [selected, map]);
   useEffect(() => {
-    if (device) map.flyTo(device.point, 16);
+    if (device) map.flyTo(device.point, 16, { duration: 0.55 });
   }, [device, map]);
   return point ? (
     <Marker
@@ -67,6 +67,9 @@ export default function UrbanMap({
     [gps, setGps] = useState(""),
     [busy, setBusy] = useState(false),
     [mapRef] = useState({ current: null });
+  function recenter() {
+    mapRef.current?.setView(center, 13);
+  }
   function locate() {
     if (!navigator.geolocation) {
       setGps("GPS indisponível. Marque o problema manualmente.");
@@ -85,15 +88,17 @@ export default function UrbanMap({
         );
         setBusy(false);
       },
-      () => {
+      (failure) => {
         setGps(
-          onPoint
+          failure.code === 3
+            ? "O GPS demorou a responder. Tente novamente ou escolha um ponto no mapa."
+            : onPoint
             ? "Não foi possível acessar o GPS. Clique no mapa ou marque o centro para escolher o local."
             : "Não foi possível acessar o GPS. O mapa continua mostrando as ocorrências disponíveis.",
         );
         setBusy(false);
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 },
     );
   }
   return (
@@ -114,14 +119,18 @@ export default function UrbanMap({
               type="button"
               className="btn secondary small"
               onClick={() => {
-                const p = mapRef.current.getCenter();
-                onPoint([p.lat, p.lng]);
+                const p = mapRef.current?.getCenter();
+                if (p) onPoint([p.lat, p.lng]);
               }}
             >
               <Crosshair size={17} />
               Marcar centro do mapa
             </button>
           )}
+          <button type="button" className="btn secondary small" onClick={recenter}>
+            <MapPin size={17} />
+            Centralizar em Sorocaba
+          </button>
         </div>
       )}
       {gps && (
@@ -133,7 +142,9 @@ export default function UrbanMap({
         center={point || center}
         zoom={13}
         style={{ height }}
-        scrollWheelZoom={false}
+        scrollWheelZoom={Boolean(onPoint || locateEnabled)}
+        touchZoom
+        keyboard
         className="urban-map"
       >
         <TileLayer
@@ -175,7 +186,7 @@ export default function UrbanMap({
       </MapContainer>
       {onPoint && (
         <p className="map-hint">
-          Clique, toque ou arraste o pino.{" "}
+          Use a roda do mouse ou o gesto de pinça para ampliar. Clique, toque ou arraste o pino.{" "}
           {point ? (
             <span data-testid="point-address" aria-live="polite">{pointText}</span>
           ) : (
