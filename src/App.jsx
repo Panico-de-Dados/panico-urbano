@@ -8,6 +8,7 @@ import {
 import {
   Routes,
   Route,
+  Navigate,
   NavLink,
   Link,
   useLocation,
@@ -180,7 +181,7 @@ export default function App() {
         <Brand />
         <div className="sidebar-rule" />
         <nav aria-label="Navegação principal">
-          {links.map(([to, Icon, text]) => (
+          {user && links.map(([to, Icon, text]) => (
             <NavLink end={to === "/"} key={to} to={to}>
               <Icon size={19} />
               {text}
@@ -254,6 +255,11 @@ export default function App() {
             </div>
           ) : !ready ? (
             <Loading />
+          ) : !user && location.pathname !== "/conta" ? (
+            <Navigate
+              to={"/conta?retorno=" + encodeURIComponent(location.pathname + location.search + location.hash)}
+              replace
+            />
           ) : (
             <Routes>
               <Route path="/" element={<Home />} />

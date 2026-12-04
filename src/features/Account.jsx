@@ -93,7 +93,7 @@ export default function Account() {
   const back =
     requested?.startsWith("/") && !/^\/[\\/]/.test(requested)
       ? requested
-      : "/minhas";
+      : "/";
   const signup = mode === "signup";
   const login = mode === "login";
   const returnQuery = encodeURIComponent(back);
@@ -179,9 +179,11 @@ export default function Account() {
         </h1>
       </div>
       <section className="account-card">
-        <Link className="back-link" to={requested ? back : "/"}>
-          <ArrowLeft size={16} /> Voltar
-        </Link>
+        {(user || !login) && (
+          <Link className="back-link" to={user ? back : "/conta?retorno=" + returnQuery}>
+            <ArrowLeft size={16} /> Voltar
+          </Link>
+        )}
         <img
           className="account-mobile-mark"
           src="/brand.svg"

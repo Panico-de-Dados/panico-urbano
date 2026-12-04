@@ -395,7 +395,7 @@ const questions = [
   ],
   [
     "Preciso criar uma conta?",
-    "Você pode acessar o mapa público sem entrar. Para enviar uma ocorrência e acompanhar relatos privados, entre na sua conta.",
+    "Crie uma conta e entre para acessar o mapa, registrar ocorrências e acompanhar seus relatos.",
   ],
   [
     "O que significam os status?",
@@ -403,7 +403,7 @@ const questions = [
   ],
   [
     "Como registrar um problema?",
-    "Clique em Registrar ocorrência, preencha os dados e escolha o local no mapa. A foto é opcional. Revise tudo e entre na sua conta para enviar. Seu rascunho é preservado durante o login.",
+    "Entre na sua conta, clique em Registrar ocorrência e marque o local no mapa. A foto é opcional. Revise o relato antes de enviar.",
   ],
   [
     "Preciso estar no local do problema?",
