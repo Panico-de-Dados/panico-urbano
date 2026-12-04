@@ -46,7 +46,9 @@ export function validateReport(d) {
   if (!categories.includes(d.category))
     errors.category = "Selecione uma categoria.";
   if (!d.title?.trim() || d.title.trim().length < 5)
-    errors.title = "Escreva um título com pelo menos 5 caracteres.";
+    errors.title = d.category === "Outros"
+      ? "Informe qual é o problema com pelo menos 5 caracteres."
+      : "Escreva um título com pelo menos 5 caracteres.";
   if (d.title?.length > 120) errors.title = "Use até 120 caracteres.";
   if (!d.description?.trim() || d.description.trim().length < 15)
     errors.description = "Descreva o problema com pelo menos 15 caracteres.";

@@ -1,3 +1,5 @@
+import { Capacitor } from "@capacitor/core";
+import { Browser } from "@capacitor/browser";
 import { createClient } from "@supabase/supabase-js";
 import { seedReports, demoCitizen } from "./seed";
 import { canAdmin, canReview, validateReport } from "../domain";
@@ -5,13 +7,15 @@ export const DEMO = import.meta.env.VITE_DEMO_MODE === "true";
 const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const configured = DEMO || Boolean(url && key);
+const nativeAuthCallback = "br.senai.panicourbano://auth/conta";
 const REMEMBER_AUTH = "pu-remember-auth";
 const authStorage = {
   getItem(key) {
     return sessionStorage.getItem(key) ?? localStorage.getItem(key);
   },
   setItem(key, value) {
-    const remember = sessionStorage.getItem(REMEMBER_AUTH) !== "false";
+    const remember = (Capacitor.isNativePlatform() && key.endsWith("-code-verifier")) ||
+      sessionStorage.getItem(REMEMBER_AUTH) !== "false";
     const chosen = remember ? localStorage : sessionStorage;
     const other = remember ? sessionStorage : localStorage;
     chosen.setItem(key, value);
@@ -24,7 +28,7 @@ const authStorage = {
 };
 export const supabase =
   !DEMO && url && key
-    ? createClient(url, key, { auth: { storage: authStorage } })
+    ? createClient(url, key, { auth: { storage: authStorage, flowType: Capacitor.isNativePlatform() ? "pkce" : "implicit" } })
     : null;
 const DB = "pu-demo-v1",
   SESSION = "pu-session-v2";
@@ -115,14 +119,16 @@ export const repository = {
     if (DEMO || !supabase)
       throw Error("O Google está disponível no ambiente conectado.");
     sessionStorage.setItem(REMEMBER_AUTH, String(remember));
-    const callback = new URL("/conta", location.origin);
+    const native = Capacitor.isNativePlatform();
+    const callback = new URL(native ? nativeAuthCallback : "/conta", location.origin);
     callback.searchParams.set("modo", "google");
     callback.searchParams.set("retorno", back);
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: callback.href },
+      options: { redirectTo: callback.href, skipBrowserRedirect: native },
     });
     check(error);
+    if (native && data.url) await Browser.open({ url: data.url });
   },
   async auth(
     mode,
@@ -146,7 +152,8 @@ export const repository = {
     }
     if (mode === "recover") {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: location.origin + "/conta?modo=senha",
+        redirectTo: Capacitor.isNativePlatform()
+          ? nativeAuthCallback + "?modo=senha" : location.origin + "/conta?modo=senha",
       });
       check(error);
       return {
@@ -166,7 +173,8 @@ export const repository = {
             password,
             options: {
               data: { name, ...(phone ? { phone } : {}), accepted_terms: true },
-              emailRedirectTo: location.origin + "/registrar",
+              emailRedirectTo: Capacitor.isNativePlatform()
+                ? nativeAuthCallback + "?retorno=%2Fregistrar" : location.origin + "/registrar",
             },
           })
         : await supabase.auth.signInWithPassword({ email, password });

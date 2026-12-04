@@ -113,6 +113,7 @@ export default function Account() {
       await repository.googleAuth({ back, remember: signup || remember });
     } catch (err) {
       setError(err.message);
+    } finally {
       setBusy(false);
     }
   }

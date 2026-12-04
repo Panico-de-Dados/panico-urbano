@@ -1,0 +1,58 @@
+name: APK Android
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main, melhorias-tcc]
+  push:
+    branches: [sprint-3-mobile]
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      FIREBASE_ANDROID_CONFIG: ${{ secrets.FIREBASE_ANDROID_CONFIG }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Preparar Android SDK
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - run: npm ci
+      - run: npm test
+      - name: Compilar e gerar o projeto Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          mode=demo
+          if [[ -n "$VITE_SUPABASE_URL" && -n "$VITE_SUPABASE_PUBLISHABLE_KEY" ]]; then
+            mode=production
+          fi
+          echo "APK_MODE=$mode" >> "$GITHUB_ENV"
+          if [[ "$mode" == production && -n "$FIREBASE_ANDROID_CONFIG" ]]; then
+            export VITE_MOBILE_PUSH_ENABLED=true
+          fi
+          npm run "build$([[ "$mode" == demo ]] && printf ':demo' || true)"
+          npx --no-install cap add android
+          node scripts/configure-android.mjs
+          if [[ -n "$FIREBASE_ANDROID_CONFIG" ]]; then
+            printf '%s' "$FIREBASE_ANDROID_CONFIG" > android/app/google-services.json
+          fi
+          npx --no-install cap sync android
+      - name: Gerar APK de teste
+        working-directory: android
+        run: bash gradlew --no-daemon assembleDebug
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: panico-urbano-android-${{ env.APK_MODE }}
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

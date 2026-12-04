@@ -21,6 +21,8 @@ test("valida campos e exige pino confirmado", () => {
   assert.match(validateReport({ ...valid, point: [-23.5475, -47.4375] }).point, /dentro de Sorocaba/);
   assert.match(validateReport({ ...valid, point: [-23.5505, -46.6333] }).point, /dentro de Sorocaba/);
   assert.ok(validateReport({ ...valid, title: "  " }).title);
+  assert.match(validateReport({ ...valid, category: "Outros", title: "  " }).title, /qual é o problema/);
+  assert.deepEqual(validateReport({ ...valid, category: "Outros", title: "Galho na calçada" }), {});
   assert.ok(validateReport({ ...valid, description: "curto" }).description);
 });
 test("foto aceita apenas tipos e tamanho permitidos", () => {

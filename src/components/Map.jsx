@@ -9,6 +9,7 @@ import {
   useMapEvents,
 } from "react-leaflet";
 import L from "leaflet";
+import { getDevicePosition } from "../mobile/location";
 import { Link } from "react-router-dom";
 import { LocateFixed, Crosshair, MapPin } from "lucide-react";
 import { center, fieldConfirmation, statusClass } from "../domain";
@@ -72,39 +73,24 @@ export default function UrbanMap({
   function recenter() {
     mapRef.current?.setView(center, 13);
   }
-  function locate() {
-    if (!navigator.geolocation) {
-      setGps("GPS indisponível. Marque o problema manualmente.");
-      return;
-    }
+  async function locate() {
     setBusy(true);
-    navigator.geolocation.getCurrentPosition(
-      (p) => {
-        const position = [p.coords.latitude, p.coords.longitude];
-        setDevice({ point: position, accuracy: p.coords.accuracy });
-        onLocate?.(position);
-        setGps(
-          "Posição do dispositivo: precisão estimada de " +
-            Math.round(p.coords.accuracy) +
-            (onPoint ? " m. Confirme o pino do problema." : " m."),
-        );
-        setBusy(false);
-      },
-      (failure) => {
-        setGps(
-          failure.code === 3
-            ? "O GPS demorou a responder. Tente novamente ou escolha um ponto no mapa."
-            : onPoint
-            ? "Não foi possível acessar o GPS. Clique no mapa ou marque o centro para escolher o local."
-            : "Não foi possível acessar o GPS. O mapa continua mostrando as ocorrências disponíveis.",
-        );
-        setBusy(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 },
-    );
+    setGps("Buscando sua localização…");
+    try {
+      const { coords } = await getDevicePosition();
+      const position = [coords.latitude, coords.longitude];
+      setDevice({ point: position, accuracy: coords.accuracy });
+      onLocate?.(position);
+      setGps(`Precisão estimada: ${Math.round(coords.accuracy)} m.` +
+        (onPoint ? " Toque no local do problema ou use o centro do mapa." : ""));
+    } catch {
+      setGps("Não foi possível acessar o GPS. Confira a permissão de localização ou navegue pelo mapa.");
+    } finally {
+      setBusy(false);
+    }
   }
   return (
-    <div className="map-component">
+    <div className={onPoint ? "map-component map-picker" : "map-component"}>
       {(onPoint || locateEnabled) && (
         <div className="map-tools">
           <button

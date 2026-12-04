@@ -10,3 +10,5 @@ playwright-report/
 supabase/.temp/
 
 .qa.local.json
+
+/android/

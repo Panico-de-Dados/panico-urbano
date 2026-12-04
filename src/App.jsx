@@ -44,6 +44,8 @@ import { Detail, Admin } from "./features/Management";
 import Account from "./features/Account";
 import { canAdmin, selectedCity } from "./domain";
 import Team from "./features/Team";
+import NativeLinks from "./mobile/NativeLinks";
+import PushSettings, { PushListener, clearPushDevice, supportsMobilePush } from "./mobile/PushSettings";
 const Context = createContext(null);
 export const useApp = () => useContext(Context);
 export function useReports(scope = "public") {
@@ -137,6 +139,7 @@ export default function App() {
   }, [open]);
   async function logout() {
     try {
+      await clearPushDevice();
       await repository.logout();
       setUser(null);
       navigate("/");
@@ -190,6 +193,9 @@ export default function App() {
               {text}
             </NavLink>
           ))}
+          {user && supportsMobilePush && (
+            <NavLink to="/avisos">Avisos perto de mim</NavLink>
+          )}
           {canAdmin(user) && (
             <NavLink to="/admin">
               <ShieldCheck size={19} />
@@ -252,7 +258,9 @@ export default function App() {
             </button>
           </div>
         </header>
-        <main id="conteudo">
+        <NativeLinks />
+        {ready && user && <PushListener />}
+        <main id="conteudo" className="screen-transition">
           <ErrorMessage error={authError} />
           {!configured ? (
             <div className="page">
@@ -275,6 +283,7 @@ export default function App() {
               <Route path="/mapa" element={<MapPage />} />
               <Route path="/registrar" element={<ReportForm />} />
               <Route path="/minhas" element={<MyReports />} />
+              {user && supportsMobilePush && <Route path="/avisos" element={<PushSettings user={user} />} />}
               <Route path="/ocorrencias/:id" element={<Detail />} />
               <Route path="/conta" element={<Account />} />
               <Route path="/admin" element={<Admin />} />

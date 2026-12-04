@@ -14,6 +14,8 @@ import { repository, DEMO } from "../data/repository";
 import { categories, validateReport, validatePhoto, isInSelectedCity, outsideCityMessage, selectedCity } from "../domain";
 import { PageHeading, ErrorMessage } from "../components/Common";
 import UrbanMap from "../components/Map";
+import { Capacitor } from "@capacitor/core";
+import { Camera as DeviceCamera, CameraResultType, CameraSource } from "@capacitor/camera";
 import { reverseAddress } from "../data/address";
 const KEY = "pu-draft-v1";
 const MAX_SOURCE_PHOTO_MB = 10;
@@ -121,6 +123,25 @@ export default function ReportForm() {
       setPhotoBusy(false);
     }
   }
+  async function capturePhoto() {
+    try {
+      const image = await DeviceCamera.getPhoto({
+        source: CameraSource.Camera,
+        resultType: CameraResultType.Uri,
+        quality: 85,
+        width: 1600,
+        height: 1600,
+      });
+      if (!image.webPath) throw Error("Foto indisponível.");
+      const response = await fetch(image.webPath);
+      if (!response.ok) throw Error("Foto indisponível.");
+      const blob = await response.blob();
+      await photo(new File([blob], "camera.jpg", { type: "image/jpeg" }));
+    } catch (failure) {
+      if (/cancel/i.test(String(failure?.message))) return;
+      setErrors((current) => ({ ...current, photo: "Não foi possível tirar a foto. Verifique a câmera ou escolha uma imagem." }));
+    }
+  }
   function review(e) {
     e.preventDefault();
     const candidate = draft.neighborhood.trim() || !suggestedAddress
@@ -149,7 +170,7 @@ export default function ReportForm() {
     try {
       const result = await repository.submit(draft, user);
       setSuccess(result);
-      localStorage.removeItem(KEY);
+      try { localStorage.removeItem(KEY); } catch { /* O envio já foi confirmado. */ }
       refresh();
     } catch (e) {
       setError(e.message || "Não foi possível enviar. Tente novamente.");
@@ -237,6 +258,22 @@ export default function ReportForm() {
                   }}
                 />
               </label>
+              <div className="camera-action">
+                {Capacitor.isNativePlatform() ? (
+                  <button type="button" className="btn secondary" disabled={photoBusy} onClick={capturePhoto}>
+                    <Camera size={18} /> Tirar foto
+                  </button>
+                ) : (
+                  <label className="btn secondary browser-camera">
+                    <Camera size={18} /> Tirar foto
+                    <input type="file" accept="image/*" capture="environment" aria-label="Tirar foto"
+                      disabled={photoBusy} onChange={(event) => {
+                        void photo(event.target.files[0]);
+                        event.target.value = "";
+                      }} />
+                  </label>
+                )}
+              </div>
               {draft.photo && (
                 <button
                   type="button"
@@ -269,9 +306,9 @@ export default function ReportForm() {
                 )}
               </label>
               <label>
-                Título <span>*</span>
+                {draft.category === "Outros" ? "Qual é o problema?" : "Título"} <span>*</span>
                 <input
-                  placeholder="Ex.: Buraco na Rua da Penha"
+                  placeholder={draft.category === "Outros" ? "Ex.: Galho obstruindo a calçada" : "Ex.: Buraco na Rua da Penha"}
                   maxLength={120}
                   value={draft.title}
                   aria-invalid={!!errors.title}
@@ -416,7 +453,7 @@ export default function ReportForm() {
               <ChevronLeft size={17} />
               Voltar para editar
             </button>
-            <button className="btn primary" disabled={busy} onClick={submit}>
+            <button className="btn primary" disabled={busy} aria-busy={busy} onClick={submit}>
               {busy
                 ? "Enviando…"
                 : user

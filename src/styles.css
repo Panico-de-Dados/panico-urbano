@@ -3158,3 +3158,32 @@ td small {
   height: 16px;
   flex: 0 0 16px;
 }
+
+.browser-camera { position: relative; }
+.browser-camera input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.browser-camera:focus-within { outline: 2px solid currentColor; outline-offset: 3px; }
+.camera-action { margin-block: .75rem; }
+@keyframes pu-enter { from { opacity: .2; transform: translateY(5px); } }
+@keyframes pu-success { from { opacity: .2; transform: scale(.85); } }
+@keyframes pu-sending { 50% { opacity: .72; } }
+@media (prefers-reduced-motion: no-preference) {
+  .screen-transition > .page, .screen-transition > .hero, .report-entry { animation: pu-enter 180ms ease-out; }
+  .success-page .success-check { animation: pu-success 260ms ease-out; }
+  .page .btn[aria-busy="true"] { animation: pu-sending 950ms ease-in-out infinite; }
+}
+@media (pointer: coarse) {
+  .map-tools .btn, .camera-action .btn { min-height: 44px; }
+  .urban-map .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; }
+  .map-tools { display: flex; flex-wrap: wrap; gap: .5rem; }
+}
+
+.push-settings { display: grid; gap: 1rem; max-width: 34rem; }
+.push-settings label { display: grid; gap: .45rem; }
+.push-settings .btn { min-height: 44px; }
+
+@media (max-width: 600px) {
+  .map-picker .urban-map { height: clamp(245px, 42svh, 360px) !important; }
+  .map-tools .btn { flex: 1 1 auto; justify-content: center; }
+  .map-notice { line-height: 1.4; }
+  .report-entry :is(input:not([type="file"]), select, textarea) { font-size: 16px; }
+}

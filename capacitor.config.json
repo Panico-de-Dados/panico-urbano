@@ -1,0 +1,13 @@
+{
+  "appId": "br.senai.panicourbano",
+  "appName": "Pânico Urbano",
+  "webDir": "dist",
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": [
+        "alert",
+        "sound"
+      ]
+    }
+  }
+}
