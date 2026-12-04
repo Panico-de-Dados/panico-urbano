@@ -12,7 +12,7 @@ No GitHub, em **Settings → Secrets and variables → Actions**, cadastre:
 | Variable | `VITE_SUPABASE_PUBLISHABLE_KEY` | Chave publicável do Supabase |
 | Secret | `FIREBASE_ANDROID_CONFIG` | Conteúdo de `google-services.json` do app Android Firebase com pacote `br.senai.panicourbano` |
 
-Sem as duas variáveis, o workflow gera um APK de demonstração. Com as duas, gera o APK conectado. A opção de ativar avisos só aparece no APK conectado compilado com o arquivo Firebase.
+O workflow exige as duas variáveis e gera um APK conectado ao Supabase. Contas, perfis, permissões, ocorrências e fotos vêm do mesmo projeto usado pelo site. O Android usa preferências nativas para sessão e configurações e um arquivo privado para o rascunho. A opção de ativar avisos depende do arquivo Firebase.
 
 Para o Google OAuth do APK, mantenha o callback do Google apontando para o Supabase e adicione `br.senai.panicourbano://auth/conta**` em **Supabase → Authentication → URL Configuration → Redirect URLs**. O app abre o login no navegador do sistema e troca o código de retorno pelo PKCE. Links de recuperação e confirmação solicitados pelo APK retornam ao aplicativo.
 

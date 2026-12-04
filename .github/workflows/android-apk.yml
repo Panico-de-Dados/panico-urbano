@@ -34,15 +34,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mode=demo
-          if [[ -n "$VITE_SUPABASE_URL" && -n "$VITE_SUPABASE_PUBLISHABLE_KEY" ]]; then
-            mode=production
+          if [[ -z "$VITE_SUPABASE_URL" || -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ]]; then
+            echo "::error::Configure VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY."
+            exit 1
           fi
-          echo "APK_MODE=$mode" >> "$GITHUB_ENV"
-          if [[ "$mode" == production && -n "$FIREBASE_ANDROID_CONFIG" ]]; then
+          export VITE_DEMO_MODE=false
+          if [[ -n "$FIREBASE_ANDROID_CONFIG" ]]; then
             export VITE_MOBILE_PUSH_ENABLED=true
           fi
-          npm run "build$([[ "$mode" == demo ]] && printf ':demo' || true)"
+          npm run build
           npx --no-install cap add android
           node scripts/configure-android.mjs
           if [[ -n "$FIREBASE_ANDROID_CONFIG" ]]; then
@@ -55,6 +55,6 @@ jobs:
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
-          name: panico-urbano-android-${{ env.APK_MODE }}
+          name: panico-urbano-android-conectado
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

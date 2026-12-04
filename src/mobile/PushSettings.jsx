@@ -5,27 +5,28 @@ import { PushNotifications } from "@capacitor/push-notifications";
 import { Bell } from "lucide-react";
 import { supabase } from "../data/repository";
 import { getDevicePosition } from "./location";
+import { nativeSettings } from "./storage";
 
 const storageKey = "pu-push-device";
 export const supportsMobilePush = Capacitor.getPlatform() === "android" &&
   import.meta.env.VITE_MOBILE_PUSH_ENABLED === "true" && Boolean(supabase);
 
-function deviceId() {
-  let id = localStorage.getItem(storageKey);
+async function deviceId() {
+  let id = await nativeSettings.getItem(storageKey);
   if (!id) {
     id = crypto.randomUUID();
-    localStorage.setItem(storageKey, id);
+    await nativeSettings.setItem(storageKey, id);
   }
   return id;
 }
 
 export async function clearPushDevice() {
   if (!supportsMobilePush) return;
-  const id = localStorage.getItem(storageKey);
+  const id = await nativeSettings.getItem(storageKey);
   if (!id) return;
   const { error } = await supabase.from("mobile_push_devices").delete().eq("id", id);
   if (error) throw error;
-  localStorage.removeItem(storageKey);
+  await nativeSettings.removeItem(storageKey);
 }
 
 async function registrationToken() {
@@ -74,15 +75,19 @@ export default function PushSettings({ user }) {
   const [status, setStatus] = useState("");
 
   useEffect(() => {
-    const id = localStorage.getItem(storageKey);
-    if (!id) return;
     let active = true;
-    supabase.from("mobile_push_devices").select("radius_km").eq("id", id).maybeSingle().then(({ data, error }) => {
-      if (!active) return;
-      if (error) { setStatus("Não foi possível consultar sua preferência de avisos."); return; }
-      if (!data) return;
-      setEnabled(true);
-      setRadius(data.radius_km);
+    async function loadSettings() {
+      const id = await nativeSettings.getItem(storageKey);
+      if (!id || !active) return;
+      const { data, error } = await supabase.from("mobile_push_devices").select("radius_km").eq("id", id).maybeSingle();
+      if (error) throw error;
+      if (active && data) {
+        setEnabled(true);
+        setRadius(data.radius_km);
+      }
+    }
+    void loadSettings().catch(() => {
+      if (active) setStatus("Não foi possível consultar sua preferência de avisos.");
     });
     return () => { active = false; };
   }, [user.id]);
@@ -99,7 +104,7 @@ export default function PushSettings({ user }) {
       const { coords } = await getDevicePosition();
       const token = await registrationToken();
       const { error } = await supabase.from("mobile_push_devices").upsert({
-        id: deviceId(), user_id: user.id, token,
+        id: await deviceId(), user_id: user.id, token,
         latitude: coords.latitude, longitude: coords.longitude, radius_km: radius,
       });
       if (error) throw Error("Não foi possível salvar sua área de avisos.");

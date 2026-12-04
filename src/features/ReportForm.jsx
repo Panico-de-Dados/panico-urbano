@@ -12,18 +12,21 @@ import {
 import { useApp } from "../App";
 import { repository, DEMO } from "../data/repository";
 import { categories, validateReport, validatePhoto, isInSelectedCity, outsideCityMessage, selectedCity } from "../domain";
-import { PageHeading, ErrorMessage } from "../components/Common";
+import { PageHeading, ErrorMessage, Loading } from "../components/Common";
 import UrbanMap from "../components/Map";
 import { Capacitor } from "@capacitor/core";
 import { Camera as DeviceCamera, CameraResultType, CameraSource } from "@capacitor/camera";
+import { readNativeDraft, writeNativeDraft, removeNativeDraft } from "../mobile/storage";
 import { reverseAddress } from "../data/address";
 const KEY = "pu-draft-v1";
 const MAX_SOURCE_PHOTO_MB = 10;
 function initial() {
-  try {
-    const old = JSON.parse(localStorage.getItem(KEY));
-    if (old) return old;
-  } catch {}
+  if (!Capacitor.isNativePlatform()) {
+    try {
+      const old = JSON.parse(localStorage.getItem(KEY));
+      if (old) return old;
+    } catch {}
+  }
   return {
     id: crypto.randomUUID(),
     category: "",
@@ -37,6 +40,7 @@ function initial() {
 }
 export default function ReportForm() {
   const [draft, setDraft] = useState(initial),
+    [draftReady, setDraftReady] = useState(() => !Capacitor.isNativePlatform()),
     [step, setStep] = useState(1),
     [errors, setErrors] = useState({}),
     [error, setError] = useState(""),
@@ -48,16 +52,26 @@ export default function ReportForm() {
     { user, refresh } = useApp(),
     navigate = useNavigate();
   useEffect(() => {
-    if (!success) {
-      try {
-        localStorage.setItem(KEY, JSON.stringify(draft));
-      } catch {
-        setError(
-          "Não foi possível salvar o rascunho neste navegador. Reduza a foto ou mantenha esta p?gina aberta.",
-        );
-      }
+    if (!Capacitor.isNativePlatform()) return;
+    let active = true;
+    readNativeDraft().then((saved) => {
+      if (active && saved) setDraft(saved);
+    }).catch(() => {
+      if (active) setError("Não foi possível recuperar o rascunho neste dispositivo.");
+    }).finally(() => {
+      if (active) setDraftReady(true);
+    });
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    if (!draftReady || success) return;
+    const onError = () => setError("Não foi possível salvar o rascunho. Mantenha a tela aberta até o envio.");
+    if (Capacitor.isNativePlatform()) {
+      void writeNativeDraft(draft).catch(onError);
+    } else {
+      try { localStorage.setItem(KEY, JSON.stringify(draft)); } catch { onError(); }
     }
-  }, [draft, success]);
+  }, [draft, draftReady, success]);
   const suggestedAddress = addressLookup && addressLookup.point === draft.point ? addressLookup.address : "";
   const outsideCity = draft.point && !isInSelectedCity(draft.point);
   const pointText = draft.point && (outsideCity ? outsideCityMessage : addressLookup?.point !== draft.point
@@ -170,7 +184,10 @@ export default function ReportForm() {
     try {
       const result = await repository.submit(draft, user);
       setSuccess(result);
-      try { localStorage.removeItem(KEY); } catch { /* O envio já foi confirmado. */ }
+      try {
+        if (Capacitor.isNativePlatform()) await removeNativeDraft();
+        else localStorage.removeItem(KEY);
+      } catch { /* O envio já foi confirmado. */ }
       refresh();
     } catch (e) {
       setError(e.message || "Não foi possível enviar. Tente novamente.");
@@ -179,6 +196,7 @@ export default function ReportForm() {
       setBusy(false);
     }
   }
+  if (!draftReady) return <Loading />;
   if (success)
     return (
       <div className="page success-page">

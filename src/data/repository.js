@@ -1,21 +1,20 @@
-import { Capacitor } from "@capacitor/core";
+import { isNative, nativeSettings } from "../mobile/storage";
 import { Browser } from "@capacitor/browser";
 import { createClient } from "@supabase/supabase-js";
 import { seedReports, demoCitizen } from "./seed";
 import { canAdmin, canReview, validateReport } from "../domain";
-export const DEMO = import.meta.env.VITE_DEMO_MODE === "true";
+export const DEMO = !isNative && import.meta.env.VITE_DEMO_MODE === "true";
 const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const configured = DEMO || Boolean(url && key);
 const nativeAuthCallback = "br.senai.panicourbano://auth/conta";
 const REMEMBER_AUTH = "pu-remember-auth";
-const authStorage = {
+const browserAuthStorage = {
   getItem(key) {
     return sessionStorage.getItem(key) ?? localStorage.getItem(key);
   },
   setItem(key, value) {
-    const remember = (Capacitor.isNativePlatform() && key.endsWith("-code-verifier")) ||
-      sessionStorage.getItem(REMEMBER_AUTH) !== "false";
+    const remember = sessionStorage.getItem(REMEMBER_AUTH) !== "false";
     const chosen = remember ? localStorage : sessionStorage;
     const other = remember ? sessionStorage : localStorage;
     chosen.setItem(key, value);
@@ -26,9 +25,27 @@ const authStorage = {
     localStorage.removeItem(key);
   },
 };
+const nativeAuthStorage = {
+  getItem(key) {
+    return sessionStorage.getItem(key) ?? nativeSettings.getItem(key);
+  },
+  async setItem(key, value) {
+    if (key.endsWith("-code-verifier") || sessionStorage.getItem(REMEMBER_AUTH) !== "false") {
+      sessionStorage.removeItem(key);
+      await nativeSettings.setItem(key, value);
+    } else {
+      await nativeSettings.removeItem(key);
+      sessionStorage.setItem(key, value);
+    }
+  },
+  removeItem(key) {
+    sessionStorage.removeItem(key);
+    return nativeSettings.removeItem(key);
+  },
+};
 export const supabase =
   !DEMO && url && key
-    ? createClient(url, key, { auth: { storage: authStorage, flowType: Capacitor.isNativePlatform() ? "pkce" : "implicit" } })
+    ? createClient(url, key, { auth: { storage: isNative ? nativeAuthStorage : browserAuthStorage, flowType: isNative ? "pkce" : "implicit" } })
     : null;
 const DB = "pu-demo-v1",
   SESSION = "pu-session-v2";
@@ -102,7 +119,7 @@ async function photos(rows) {
 }
 export const repository = {
   async session() {
-    if (DEMO) return JSON.parse(authStorage.getItem(SESSION) || "null");
+    if (DEMO) return JSON.parse(browserAuthStorage.getItem(SESSION) || "null");
     if (!supabase) return null;
     const { data, error } = await supabase.auth.getSession();
     check(error);
@@ -119,7 +136,7 @@ export const repository = {
     if (DEMO || !supabase)
       throw Error("O Google está disponível no ambiente conectado.");
     sessionStorage.setItem(REMEMBER_AUTH, String(remember));
-    const native = Capacitor.isNativePlatform();
+    const native = isNative;
     const callback = new URL(native ? nativeAuthCallback : "/conta", location.origin);
     callback.searchParams.set("modo", "google");
     callback.searchParams.set("retorno", back);
@@ -147,12 +164,12 @@ export const repository = {
             "Demonstração: nenhum e-mail foi enviado.",
         };
       const user = await demoAuth(mode, { email, password, name, phone });
-      authStorage.setItem(SESSION, JSON.stringify(user));
+      browserAuthStorage.setItem(SESSION, JSON.stringify(user));
       return { user };
     }
     if (mode === "recover") {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: Capacitor.isNativePlatform()
+        redirectTo: isNative
           ? nativeAuthCallback + "?modo=senha" : location.origin + "/conta?modo=senha",
       });
       check(error);
@@ -173,7 +190,7 @@ export const repository = {
             password,
             options: {
               data: { name, ...(phone ? { phone } : {}), accepted_terms: true },
-              emailRedirectTo: Capacitor.isNativePlatform()
+              emailRedirectTo: isNative
                 ? nativeAuthCallback + "?retorno=%2Fregistrar" : location.origin + "/registrar",
             },
           })
@@ -187,7 +204,7 @@ export const repository = {
     return { user: await this.session() };
   },
   async logout() {
-    if (DEMO) authStorage.removeItem(SESSION);
+    if (DEMO) browserAuthStorage.removeItem(SESSION);
     else {
       const { error } = await supabase.auth.signOut();
       check(error);

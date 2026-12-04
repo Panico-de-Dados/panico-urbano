@@ -45,6 +45,7 @@ import Account from "./features/Account";
 import { canAdmin, selectedCity } from "./domain";
 import Team from "./features/Team";
 import NativeLinks from "./mobile/NativeLinks";
+import { isNative, nativeSettings } from "./mobile/storage";
 import PushSettings, { PushListener, clearPushDevice, supportsMobilePush } from "./mobile/PushSettings";
 const Context = createContext(null);
 export const useApp = () => useContext(Context);
@@ -123,9 +124,11 @@ export default function App() {
     document.querySelector('meta[name="theme-color"]').content = dark
       ? "#111416"
       : "#f8f9fc";
-    try {
-      localStorage.setItem("pu-dark", String(dark));
-    } catch {}
+    if (isNative) {
+      void nativeSettings.setItem("pu-dark", String(dark)).catch(() => {});
+    } else {
+      try { localStorage.setItem("pu-dark", String(dark)); } catch {}
+    }
   }, [dark]);
   useEffect(() => {
     if (!open) return;
