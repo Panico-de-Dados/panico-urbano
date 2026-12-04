@@ -39,7 +39,9 @@ No Google Cloud, cadastre como URI de redirecionamento autorizada `https://<ref>
 
 ## Proprietário, administradores e revisores
 
-A equipe inicial é formada por `rafael.e.freitas@aluno.senai.br` (proprietário) e `matheus.n.souza10@aluno.senai.br` (administrador). Cada pessoa precisa concluir o cadastro e confirmar seu e-mail. Se as contas já estiverem confirmadas, as permissões serão reconhecidas após aplicar as migrações. O menu **Gerenciar equipe** permite ao proprietário conceder ou revogar acesso por e-mail, inclusive para o administrador inicial.
+A equipe inicial é formada por `rafael.e.freitas@aluno.senai.br` (proprietário) e `matheus.n.souza10@aluno.senai.br` (administrador). Para que essas duas pessoas possam entrar sem clicar em um link, provisione suas contas pela administração do Supabase com confirmação automática. No Dashboard, use **Authentication → Users → Add user → Create new user**, com **Auto Confirm User** marcado.
+
+O mesmo fluxo está disponível via `node scripts/provision-initial-admin.mjs <e-mail>`. Execute uma vez por conta, com `SUPABASE_URL`, `SUPABASE_SECRET_KEY` e a senha dessa conta em `SUPABASE_INITIAL_ADMIN_PASSWORD` no ambiente privado. As migrações definem os papéis. O menu **Gerenciar equipe** permite ao proprietário conceder ou revogar acessos.
 
 Administradores podem moderar, publicar, alterar andamento e verificar relatos. Revisores podem registrar se uma ocorrência existe ou é inexistente. O resultado aparece no histórico. A equipe administrativa vê a autoria de relatos anônimos.
 
