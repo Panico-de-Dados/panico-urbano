@@ -91,16 +91,15 @@ export default function UrbanMap({
         setBusy(false);
       },
       (failure) => {
-        setGps(
-          failure.code === 3
-            ? "O GPS demorou a responder. Tente novamente ou escolha um ponto no mapa."
-            : onPoint
-            ? "Não foi possível acessar o GPS. Clique no mapa ou marque o centro para escolher o local."
-            : "Não foi possível acessar o GPS. O mapa continua mostrando as ocorrências disponíveis.",
-        );
+        const messages = {
+          1: "O navegador não autorizou a localização. Você pode marcar o ponto no mapa.",
+          2: "O aparelho não forneceu a localização. Tente novamente ou marque o ponto no mapa.",
+          3: "A localização demorou a responder. Tente novamente ou marque o ponto no mapa.",
+        };
+        setGps(messages[failure.code] || messages[2]);
         setBusy(false);
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 },
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 15000 },
     );
   }
   return (

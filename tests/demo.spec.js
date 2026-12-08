@@ -199,7 +199,7 @@ test("GPS negado, foto inválida, mapa sem resultados e links diretos", async ({
   await page.goto("/registrar");
   await page.getByRole("button", { name: "Usar minha localização" }).click();
   await expect(page.getByRole("status")).toContainText(
-    "Não foi possível acessar o GPS",
+    "O navegador não autorizou a localização",
   );
   await page.getByLabel("Foto do problema").setInputFiles({
     name: "invalido.txt",
@@ -300,4 +300,17 @@ test("captura nativa fica disponível sem getUserMedia", async ({ page }) => {
   await chooser.setFiles("public/images/pothole.jpg");
 
   await expect(page.getByAltText("Prévia da foto escolhida")).toBeVisible();
+});
+
+test("ponto no mapa vira referência sem GPS e sem consulta de rua", async ({ page }) => {
+  await page.route("https://photon.komoot.io/reverse?*", (route) => route.abort());
+  await login(page);
+  await page.goto("/registrar");
+  await page.getByRole("button", { name: "Marcar centro do mapa" }).click();
+
+  const point = page.getByTestId("point-address");
+  await expect(point).toContainText(/Sorocaba, SP \(-23\.\d+, -47\.\d+\)/);
+  await expect(point).toContainText("Rua indisponível");
+  await page.getByRole("button", { name: "Usar ponto como referência" }).click();
+  await expect(page.getByLabel(/bairro ou ponto/i)).toHaveValue(/^Sorocaba, SP \(/);
 });

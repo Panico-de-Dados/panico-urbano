@@ -59,11 +59,18 @@ export default function ReportForm() {
       }
     }
   }, [draft, success]);
-  const suggestedAddress = addressLookup && addressLookup.point === draft.point ? addressLookup.address : "";
+  const matchedLookup = addressLookup?.point === draft.point ? addressLookup : null;
+  const suggestedAddress = matchedLookup?.address || "";
   const outsideCity = draft.point && !isInSelectedCity(draft.point);
-  const pointText = draft.point && (outsideCity ? outsideCityMessage : addressLookup?.point !== draft.point
-    ? "Buscando o endereço do ponto…"
-    : suggestedAddress || "Ponto confirmado. Informe o endereço ou a referência manualmente.");
+  const pointReference = draft.point && !outsideCity
+    ? `${selectedCity.name}, ${selectedCity.state} (${draft.point.map((value) => value.toFixed(5)).join(", ")})`
+    : "";
+  const pointText = draft.point && (
+    outsideCity ? outsideCityMessage
+      : suggestedAddress || (matchedLookup
+        ? `${pointReference}. Rua indisponível. Você pode usar o ponto como referência.`
+        : `${pointReference}. Buscando a rua…`)
+  );
 
   useEffect(() => {
     if (!draft.point || !isInSelectedCity(draft.point)) return;
@@ -375,6 +382,15 @@ export default function ReportForm() {
                 pointText={pointText}
                 height={375}
               />
+              {pointReference && !suggestedAddress && pointReference !== draft.neighborhood && (
+                <button
+                  type="button"
+                  className="btn secondary small"
+                  onClick={() => change("neighborhood", pointReference)}
+                >
+                  Usar ponto como referência
+                </button>
+              )}
               {errors.point && (
                 <p className="field-error" role="alert">
                   {errors.point}
