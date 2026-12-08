@@ -45,6 +45,9 @@ const write = (rows) => localStorage.setItem(DB, JSON.stringify(rows));
 function check(error) {
   if (error) throw error;
 }
+function missingView(error) {
+  return error?.code === "PGRST205" || error?.code === "42P01";
+}
 async function photos(rows) {
   return Promise.all(
     rows.map(async (r) => {
@@ -110,6 +113,8 @@ export const repository = {
           message:
             "Demonstração: nenhum e-mail foi enviado. Use Entrar como cidadão.",
         };
+      if (mode === "password")
+        return { message: "Demonstração: nenhuma senha foi alterada." };
       if (mode === "signup") {
         const user = {
           id: "demo-" + email.toLowerCase(),
@@ -131,7 +136,7 @@ export const repository = {
       check(error);
       return {
         message:
-          "Se o endereço estiver cadastrado, você receber? um link de recuperação.",
+          "Se o endereço estiver cadastrado, você receberá um link de recuperação.",
       };
     }
     if (mode === "password") {
@@ -177,6 +182,16 @@ export const repository = {
         )
         .map((r) => sanitize(r, user));
     }
+    if (scope === "public") {
+      const result = await supabase
+        .from("map_reports")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (!missingView(result.error)) {
+        check(result.error);
+        return photos(result.data);
+      }
+    }
     let q = supabase
       .from("reports")
       .select("*")
@@ -200,13 +215,23 @@ export const repository = {
         throw Error("Ocorrência não encontrada ou acesso não permitido.");
       return sanitize(r, user);
     }
-    const { data, error } = await supabase
-      .from("reports")
+    let result = await supabase
+      .from("visible_reports")
       .select("*")
       .eq("id", id)
-      .eq("submitted", true)
-      .single();
-    check(error);
+      .maybeSingle();
+    if (missingView(result.error)) {
+      result = await supabase
+        .from("reports")
+        .select("*")
+        .eq("id", id)
+        .eq("submitted", true)
+        .maybeSingle();
+    }
+    check(result.error);
+    const data = result.data;
+    if (!data)
+      throw Error("Ocorrência não encontrada ou acesso não permitido.");
     const { data: history, error: he } = await supabase
       .from("report_history")
       .select("id,status,created_at,actor,note")
@@ -288,9 +313,12 @@ export const repository = {
     );
     check(re);
     if (reserved.submitted) return reserved;
+    const photoPath = Object.hasOwn(reserved, "anonymous")
+      ? "report/" + d.id + "/photo"
+      : user.id + "/" + d.id + "/photo";
     let path = null;
     if (d.photo) {
-      path = user.id + "/" + d.id + "/photo";
+      path = photoPath;
       const blob = await (await fetch(d.photo)).blob();
       const { error } = await supabase.storage
         .from("report-photos")
@@ -299,7 +327,7 @@ export const repository = {
     } else {
       const { error } = await supabase.storage
         .from("report-photos")
-        .remove([user.id + "/" + d.id + "/photo"]);
+        .remove([photoPath]);
       check(error);
     }
     const { data, error } = await supabase.rpc("finalize_report", {

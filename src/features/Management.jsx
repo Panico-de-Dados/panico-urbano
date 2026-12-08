@@ -14,7 +14,7 @@ import {
   Info,
 } from "lucide-react";
 import { useApp, useReports } from "../App";
-import { repository } from "../data/repository";
+import { repository, DEMO } from "../data/repository";
 import {
   categories,
   statuses,
@@ -34,6 +34,27 @@ import {
 import UrbanMap from "../components/Map";
 import { Filters } from "./Public";
 export function Detail() {
+  const { id } = useParams();
+  const { user } = useApp();
+  if (!DEMO && !user) {
+    return (
+      <div className="page">
+        <PageHeading
+          title="Acompanhamento da ocorrência"
+          text="Entre para consultar os detalhes e o histórico."
+        />
+        <Link
+          className="btn primary"
+          to={"/conta?retorno=" + encodeURIComponent("/ocorrencias/" + id)}
+        >
+          Entrar para acompanhar
+        </Link>
+      </div>
+    );
+  }
+  return <ReportDetail />;
+}
+function ReportDetail() {
   const { id } = useParams(),
     { user, revision } = useApp();
   const [r, setR] = useState(null),

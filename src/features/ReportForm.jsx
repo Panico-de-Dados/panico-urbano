@@ -48,7 +48,7 @@ export default function ReportForm() {
         localStorage.setItem(KEY, JSON.stringify(draft));
       } catch {
         setError(
-          "Não foi possível salvar o rascunho neste navegador. Reduza a foto ou mantenha esta p?gina aberta.",
+          "Não foi possível salvar o rascunho neste navegador. Reduza a foto ou mantenha esta página aberta.",
         );
       }
     }
@@ -134,7 +134,11 @@ export default function ReportForm() {
         </div>
         <span className="eyebrow">SUA PARTICIPAÇÃO FAZ A DIFERENÇA</span>
         <h1>Ocorrência registrada!</h1>
-        <p>Seu relato foi recebido e aguarda a triagem da equipe.</p>
+        <p>
+          {success.moderation === "Publicada"
+            ? "Seu relato foi publicado."
+            : "Seu relato foi recebido e aguarda a triagem da equipe."}
+        </p>
         <div className="protocol-box">
           <span>SEU PROTOCOLO</span>
           <strong>{success.protocol}</strong>
@@ -350,8 +354,8 @@ export default function ReportForm() {
               <div className="info-box">
                 <Info size={18} />
                 <p>
-                  Após o envio, a equipe far? a triagem antes de publicar o
-                  relato.
+                  Após o envio, acompanhe a publicação e a verificação pelo
+                  protocolo.
                 </p>
               </div>
             </section>
@@ -381,7 +385,7 @@ export default function ReportForm() {
                 onClick={() => {
                   sessionStorage.setItem("pu-fail-once", "true");
                   setError(
-                    "O próximo envio simular? uma falha. Depois, tente novamente.",
+                    "O próximo envio simulará uma falha. Depois, tente novamente.",
                   );
                 }}
               >
