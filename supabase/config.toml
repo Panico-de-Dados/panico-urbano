@@ -1,0 +1,4 @@
+project_id = "panico-urbano"
+
+[auth.email]
+enable_confirmations = false

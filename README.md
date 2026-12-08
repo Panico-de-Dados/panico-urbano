@@ -44,13 +44,13 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 
 Execute npm run dev. Configuração ausente exibe instruções; não há fallback silencioso para demo. Nunca use secret/service_role em VITE_. Os atalhos de demonstração ficam desativados no ambiente conectado.
 
-**Authentication → URL Configuration**: configure Site URL para a URL publicada e permita https://panico-urbano.vercel.app/** e http://127.0.0.1:5173/** em Redirect URLs. Se for usar a prévia conectada na porta 5177 para cadastro ou recuperação de senha, permita também http://127.0.0.1:5177/**. Essa configuração não é editável pela integração disponível e precisa ser conferida no Dashboard. E-mails externos de confirmação e recuperação exigem SMTP/limites adequados. Não desative confirmação para contornar entrega.
+**Authentication → URL Configuration**: configure Site URL para a URL publicada e permita https://panico-urbano.vercel.app/** e http://127.0.0.1:5173/** em Redirect URLs. Se for usar a prévia conectada na porta 5177 para cadastro ou recuperação de senha, permita também http://127.0.0.1:5177/**. Essa configuração não é editável pela integração disponível e precisa ser conferida no Dashboard. Em **Authentication → Sign In / Providers → Email**, mantenha **Confirm email** desativado para o cadastro abrir a sessão imediatamente. A recuperação de senha ainda usa e-mail e depende da configuração de entrega do Supabase.
 
 ## Primeiro administrador
 
 Todo cadastro recebe citizen. O responsável indicou **matheus.n.souza10@aluno.br**, conta ainda inexistente durante a configuração. Não foi criada promoção automática.
 
-1. Cadastre a conta e confirme seu e-mail.
+1. Cadastre a conta. Confirme por um canal conhecido com o responsável que a conta é dele antes de conceder acesso administrativo.
 2. Um proprietário executa no SQL Editor:
 
 ```sql
