@@ -17,6 +17,19 @@ npm run dev:demo
 
 Abra o endereço mostrado no terminal. O arquivo .env.demo ativa explicitamente o modo local, sem credenciais. Em Conta, use **Entrar como cidadão** ou **Entrar como equipe**. Registre um relato, entre como equipe, publique/atualize na triagem e retorne como cidadão para ver o histórico. Dados fictícios estão em src/data/seed.js e ficam no localStorage. Limpar os dados do site reinicia a demonstração. A ferramenta de falha de envio existe somente na revisão em modo demo.
 
+## Testar no celular pela rede local
+
+No computador, execute `npm run dev:lan` e abra no celular a URL **Network**
+que o Vite mostrar. Os dois dispositivos precisam estar na mesma rede Wi-Fi.
+A porta é 5178 e o servidor reflete as alterações do código durante o desenvolvimento.
+O endereço `localhost` no celular aponta para o próprio celular.
+
+A prévia usa a configuração local do Supabase quando disponível. Para testar só
+com dados demonstrativos, execute `npm run dev:lan -- --mode demo`.
+O GPS e a prévia de vídeo da câmera no navegador precisam de HTTPS em um celular
+físico. Em HTTP na rede local, use a seleção manual no mapa e a captura nativa
+quando oferecida pelo navegador do celular.
+
 ## Supabase real
 
 Projeto desta implementação: **panico-urbano**, ref **pfllltukdzinwrdbfnlt**. A migração inicial já foi aplicada; não reaplique manualmente no mesmo projeto. Para novo projeto, execute supabase/migrations/20261201171552_initial_schema.sql pelo SQL Editor ou CLI.
@@ -60,7 +73,7 @@ npm run build:demo
 npm run test:e2e
 ```
 
-Para E2E, mantenha o modo demo na porta 5173. Outra porta no PowerShell: $env:BASE_URL='http://127.0.0.1:5175'; npm run test:e2e. Os testes usam Edge instalado; para Chromium, ajuste channel em playwright.config.js e instale o navegador com Playwright. Capturas: docs/screenshots. Relatório: playwright-report.
+Para E2E, mantenha o modo demo na porta 5173. Outra porta no PowerShell: $env:BASE_URL='http://127.0.0.1:5175'; npm run test:e2e. Os testes usam Edge instalado; para Chromium, ajuste channel em playwright.config.js e instale o navegador com Playwright. Capturas atuais: test-results. Capturas de referência: docs/screenshots. Relatório: playwright-report.
 
 Integração real: tests/supabase-integration.mjs e tests/connected-browser.mjs exigem contas temporárias e arquivo local ignorado .qa.local.json (url, key publicável, password das contas QA). Não são parte de npm test nem devem ser executados contra contas reais. As contas/arquivos usados nesta execução são removidos ao final.
 

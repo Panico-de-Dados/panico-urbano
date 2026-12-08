@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { seedReports, demoCitizen, demoAdmin } from "./seed";
-import { validateReport } from "../domain";
+import { createReportId, validateReport } from "../domain";
 export const DEMO = import.meta.env.VITE_DEMO_MODE === "true";
 const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -287,7 +287,7 @@ export const repository = {
           d.id.slice(0, 8).toUpperCase(),
         history: [
           {
-            id: crypto.randomUUID(),
+            id: createReportId(),
             status: "Registrado",
             created_at: now,
             actor: "Cidadão",
@@ -351,7 +351,7 @@ export const repository = {
       )
         throw Error("Informe o motivo da recusa.");
       const h = {
-        id: crypto.randomUUID(),
+        id: createReportId(),
         status: changes.status,
         created_at: new Date().toISOString(),
         actor: "Equipe do projeto",
