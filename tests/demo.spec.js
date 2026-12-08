@@ -199,7 +199,7 @@ test("registro abre na rede local sem APIs exclusivas de HTTPS", async ({
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Tirar foto", exact: true }).click();
   const native = await chooser;
-  await expect(native.element()).toHaveAttribute("capture", "environment");
+  expect(await native.element().getAttribute("capture")).toBe("environment");
   await native.setFiles("public/images/pothole.jpg");
   await expect(page.getByAltText("Prévia da foto escolhida")).toBeVisible();
   const id = await page.evaluate(
