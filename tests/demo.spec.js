@@ -31,7 +31,7 @@ test("percurso cidadão, falha, publicação e acompanhamento", async ({
     page.getByRole("heading", { name: "PÂNICO URBANO", exact: true }),
   ).toBeVisible();
   await page.screenshot({
-    path: "docs/screenshots/inicio-" + info.project.name + ".png",
+    path: info.outputPath("inicio.png"),
     fullPage: true,
   });
   await page.goto("/registrar");
@@ -43,7 +43,7 @@ test("percurso cidadão, falha, publicação e acompanhamento", async ({
     .getByLabel("Foto do problema")
     .setInputFiles("public/images/pothole.jpg");
   await page.screenshot({
-    path: "docs/screenshots/registro-" + info.project.name + ".png",
+    path: info.outputPath("registro.png"),
     fullPage: true,
   });
   await page.getByRole("button", { name: "Revisar ocorrência" }).click();
@@ -99,7 +99,7 @@ test("percurso cidadão, falha, publicação e acompanhamento", async ({
   ).toBeVisible();
   await page.goto("/admin");
   await page.screenshot({
-    path: "docs/screenshots/admin-" + info.project.name + ".png",
+    path: info.outputPath("admin.png"),
     fullPage: true,
   });
   await login(page);
@@ -111,7 +111,7 @@ test("percurso cidadão, falha, publicação e acompanhamento", async ({
     page.getByText("Nota interna que não deve aparecer ao cidadão."),
   ).toHaveCount(0);
   await page.screenshot({
-    path: "docs/screenshots/detalhe-" + info.project.name + ".png",
+    path: info.outputPath("detalhe.png"),
     fullPage: true,
   });
   expect(errors).toEqual([]);
@@ -146,7 +146,7 @@ test("GPS negado, foto inválida, mapa sem resultados e links diretos", async ({
   await expect(page.getByText("Nenhuma ocorrência encontrada")).toBeVisible();
   await page.getByRole("button", { name: "Limpar filtros" }).click();
   await page.screenshot({
-    path: "docs/screenshots/mapa-" + info.project.name + ".png",
+    path: info.outputPath("mapa.png"),
     fullPage: true,
   });
   await page.goto("/ocorrencias/demo-1");
@@ -182,5 +182,30 @@ test("GPS simulado não confirma automaticamente o problema", async ({
   const text = await page.getByTestId("coordinates").textContent();
   expect(Math.abs(Number(text.match(/-23\.\d+/)[0]) + 23.51)).toBeLessThan(
     0.001,
+  );
+});
+
+test("registro abre na rede local sem APIs exclusivas de HTTPS", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Crypto.prototype, "randomUUID", { value: undefined });
+    Object.defineProperty(navigator, "mediaDevices", { value: undefined });
+  });
+  await page.goto("/registrar");
+  await expect(
+    page.getByRole("heading", { name: "Registrar ocorrência" }),
+  ).toBeVisible();
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Tirar foto", exact: true }).click();
+  const native = await chooser;
+  await expect(native.element()).toHaveAttribute("capture", "environment");
+  await native.setFiles("public/images/pothole.jpg");
+  await expect(page.getByAltText("Prévia da foto escolhida")).toBeVisible();
+  const id = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("pu-draft-v1")).id,
+  );
+  expect(id).toMatch(
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
   );
 });
