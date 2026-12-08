@@ -99,7 +99,15 @@ export const repository = {
   },
   async auth(
     mode,
-    { email, password, name, phone, acceptedTerms, remember = true },
+    {
+      email,
+      password,
+      name,
+      phone,
+      acceptedTerms,
+      remember = true,
+      back = "/minhas",
+    },
   ) {
     if (mode === "signup" && !acceptedTerms) {
       throw Error("Aceite os termos para criar a conta.");
@@ -130,8 +138,11 @@ export const repository = {
       return { user: demoCitizen };
     }
     if (mode === "recover") {
+      const callback = new URL("/conta", location.origin);
+      callback.searchParams.set("modo", "senha");
+      callback.searchParams.set("retorno", back);
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: location.origin + "/conta?modo=senha",
+        redirectTo: callback.href,
       });
       check(error);
       return {
@@ -151,16 +162,17 @@ export const repository = {
             password,
             options: {
               data: { name, ...(phone ? { phone } : {}), accepted_terms: true },
-              emailRedirectTo: location.origin + "/registrar",
             },
           })
         : await supabase.auth.signInWithPassword({ email, password });
     check(error);
-    if (!data.session)
-      return {
-        message:
-          "Confira seu e-mail para confirmar o cadastro. Seu rascunho está salvo.",
-      };
+    if (!data.session) {
+      throw Error(
+        mode === "signup"
+          ? "O cadastro não iniciou uma sessão. O Supabase ainda precisa liberar a entrada imediata."
+          : "Não foi possível iniciar a sessão. Tente entrar novamente.",
+      );
+    }
     return { user: await this.session() };
   },
   async logout() {

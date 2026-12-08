@@ -14,6 +14,22 @@ import {
 import { repository, DEMO } from "../data/repository";
 import { useApp } from "../App";
 import { ErrorMessage } from "../components/Common";
+const authMessages = {
+  invalid_credentials: "E-mail ou senha incorretos.",
+  email_not_confirmed:
+    "O acesso desta conta ainda não foi liberado. Se você se cadastrou antes da mudança, use o link original ou solicite ajuda à equipe.",
+  user_already_exists:
+    "Já existe uma conta com esse e-mail. Entre ou recupere sua senha.",
+  email_exists:
+    "Já existe uma conta com esse e-mail. Entre ou recupere sua senha.",
+  weak_password: "Use uma senha mais forte.",
+  over_email_send_rate_limit:
+    "Muitas solicitações de e-mail. Aguarde e tente novamente.",
+  over_request_rate_limit: "Muitas tentativas. Aguarde e tente novamente.",
+  otp_expired: "O link de recuperação expirou. Solicite um novo link.",
+  session_not_found: "Sua sessão expirou. Entre ou solicite um novo link.",
+};
+
 function PasswordField({ label, value, onChange, login = false }) {
   const [visible, setVisible] = useState(false);
   return (
@@ -96,6 +112,7 @@ export default function Account() {
       : "/minhas";
   const signup = mode === "signup";
   const login = mode === "login";
+  const changingPassword = mode === "password";
   const returnQuery = encodeURIComponent(back);
   const googleMode = params.get("modo") === "google";
   const oauthError =
@@ -113,7 +130,7 @@ export default function Account() {
     try {
       await repository.googleAuth({ back, remember: signup || remember });
     } catch (err) {
-      setError(err.message);
+      setError(authMessages[err.code] || err.message);
       setBusy(false);
     }
   }
@@ -124,7 +141,15 @@ export default function Account() {
     setMessage("");
     const phoneInput = phone.trim();
     const phoneDigits = phoneInput.replace(/\D/g, "");
-    if (signup && password !== confirmation) {
+    if (signup && name.trim().length < 2) {
+      setError("Informe seu nome completo.");
+      return;
+    }
+    if (changingPassword && !DEMO && (!user || oauthError)) {
+      setError("Abra um link válido de recuperação para alterar a senha.");
+      return;
+    }
+    if ((signup || changingPassword) && password !== confirmation) {
       setError("As senhas precisam ser iguais.");
       return;
     }
@@ -147,13 +172,14 @@ export default function Account() {
         phone: signup ? phoneInput : "",
         acceptedTerms: signup && accepted,
         remember: !login || remember,
+        back,
       });
       if (result.user) {
         setUser(result.user);
         navigate(back);
       } else setMessage(result.message);
     } catch (err) {
-      setError(err.message);
+      setError(authMessages[err.code] || err.message);
     } finally {
       setBusy(false);
     }
@@ -276,15 +302,23 @@ export default function Account() {
               login={login}
             />
           )}
+          {(signup || changingPassword) && (
+            <PasswordField
+              label="Confirmar senha"
+              value={confirmation}
+              onChange={setConfirmation}
+            />
+          )}
           {signup && (
-            <>
-              <PasswordField
-                label="Confirmar senha"
-                value={confirmation}
-                onChange={setConfirmation}
-              />
-              <AccountTerms accepted={accepted} onChange={setAccepted} />
-            </>
+            <AccountTerms accepted={accepted} onChange={setAccepted} />
+          )}
+          {changingPassword && (
+            <Link
+              className="text-link"
+              to={"/conta?modo=recuperar&retorno=" + returnQuery}
+            >
+              Solicitar novo link
+            </Link>
           )}
           {login && (
             <div className="account-login-options">

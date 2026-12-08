@@ -96,18 +96,38 @@ export default function App() {
     navigate = useNavigate();
   const refresh = useCallback(() => setRevision((v) => v + 1), []);
   useEffect(() => {
-    repository
-      .session()
-      .then(setUser)
-      .catch(setAuthError)
-      .finally(() => setReady(true));
-    const sub = supabase?.auth.onAuthStateChange(() => {
-      setTimeout(
-        () => repository.session().then(setUser).catch(setAuthError),
-        0,
-      );
+    let active = true;
+    let latest = 0;
+    async function syncSession(request) {
+      try {
+        const current = await repository.session();
+        if (!active || request !== latest) return;
+        setUser(current);
+        setAuthError(null);
+      } catch (error) {
+        if (active && request === latest) setAuthError(error);
+      } finally {
+        if (active && request === latest) setReady(true);
+      }
+    }
+    const sub = supabase?.auth.onAuthStateChange((event) => {
+      if (!active) return;
+      const request = ++latest;
+      if (event === "SIGNED_OUT") {
+        setUser(null);
+        setAuthError(null);
+        setReady(true);
+        return;
+      }
+      setTimeout(() => {
+        if (active && request === latest) void syncSession(request);
+      }, 0);
     });
-    return () => sub?.data.subscription.unsubscribe();
+    if (!supabase) void syncSession(++latest);
+    return () => {
+      active = false;
+      sub?.data.subscription.unsubscribe();
+    };
   }, []);
   useEffect(() => {
     setOpen(false);
