@@ -14,6 +14,7 @@ import { repository, DEMO } from "../data/repository";
 import { categories, validateReport, validatePhoto } from "../domain";
 import { PageHeading, ErrorMessage } from "../components/Common";
 import UrbanMap from "../components/Map";
+import ReportCamera from "../components/ReportCamera";
 const KEY = "pu-draft-v1";
 const MAX_SOURCE_PHOTO_MB = 10;
 function initial() {
@@ -38,6 +39,7 @@ export default function ReportForm() {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [photoBusy, setPhotoBusy] = useState(false),
+    [cameraOpen, setCameraOpen] = useState(false),
     [success, setSuccess] = useState(null);
   const lock = useRef(false),
     { user, refresh } = useApp(),
@@ -207,6 +209,24 @@ export default function ReportForm() {
                   }}
                 />
               </label>
+              <button
+                type="button"
+                className="btn secondary mt-3"
+                disabled={photoBusy}
+                onClick={() => setCameraOpen(true)}
+              >
+                <Camera size={17} />
+                {draft.photo ? "Tirar outra foto" : "Tirar foto"}
+              </button>
+              {cameraOpen && (
+                <ReportCamera
+                  onClose={() => setCameraOpen(false)}
+                  onCapture={(image) => {
+                    setCameraOpen(false);
+                    void photo(image);
+                  }}
+                />
+              )}
               {draft.photo && (
                 <button
                   type="button"
