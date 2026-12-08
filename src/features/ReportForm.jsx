@@ -11,9 +11,10 @@ import {
 } from "lucide-react";
 import { useApp } from "../App";
 import { repository, DEMO } from "../data/repository";
-import { categories, validateReport, validatePhoto, isInSelectedCity, outsideCityMessage, selectedCity } from "../domain";
+import { categories, createReportId, validateReport, validatePhoto, isInSelectedCity, outsideCityMessage, selectedCity } from "../domain";
 import { PageHeading, ErrorMessage } from "../components/Common";
 import UrbanMap from "../components/Map";
+import ReportCamera from "../components/ReportCamera";
 import { reverseAddress } from "../data/address";
 const KEY = "pu-draft-v1";
 const MAX_SOURCE_PHOTO_MB = 10;
@@ -23,7 +24,7 @@ function initial() {
     if (old) return old;
   } catch {}
   return {
-    id: crypto.randomUUID(),
+    id: createReportId(),
     category: "",
     title: "",
     description: "",
@@ -40,8 +41,10 @@ export default function ReportForm() {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [photoBusy, setPhotoBusy] = useState(false),
+    [cameraOpen, setCameraOpen] = useState(false),
     [success, setSuccess] = useState(null),
     [addressLookup, setAddressLookup] = useState(null);
+  const nativeCamera = useRef(null);
   const lock = useRef(false),
     { user, refresh } = useApp(),
     navigate = useNavigate();
@@ -237,6 +240,39 @@ export default function ReportForm() {
                   }}
                 />
               </label>
+              <button
+                type="button"
+                className="btn secondary mt-3"
+                disabled={photoBusy}
+                onClick={() => {
+                  if (navigator.mediaDevices?.getUserMedia) setCameraOpen(true);
+                  else nativeCamera.current?.click();
+                }}
+              >
+                <Camera size={17} />
+                {draft.photo ? "Tirar outra foto" : "Tirar foto"}
+              </button>
+              <input
+                ref={nativeCamera}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                hidden
+                className="hidden"
+                onChange={(event) => {
+                  void photo(event.target.files[0]);
+                  event.target.value = "";
+                }}
+              />
+              {cameraOpen && (
+                <ReportCamera
+                  onClose={() => setCameraOpen(false)}
+                  onCapture={(image) => {
+                    setCameraOpen(false);
+                    void photo(image);
+                  }}
+                />
+              )}
               {draft.photo && (
                 <button
                   type="button"

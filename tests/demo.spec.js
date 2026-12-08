@@ -257,3 +257,47 @@ test("GPS simulado não confirma automaticamente o problema", async ({
   expect(Math.abs(point[0] + 23.51)).toBeLessThan(0.001);
   await expect(page.getByTestId("point-address")).toContainText("Sorocaba");
 });
+
+
+test("captura da câmera entra na prévia do relato", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "mediaDevices", {
+      value: {
+        getUserMedia: async () => {
+          const canvas = document.createElement("canvas");
+          const context = canvas.getContext("2d");
+          const draw = () => context.fillRect(0, 0, canvas.width, canvas.height);
+          draw();
+          window.setInterval(draw, 100);
+          return canvas.captureStream(10);
+        },
+      },
+    });
+  });
+  await login(page);
+  await page.goto("/registrar");
+
+  await page.getByRole("button", { name: "Tirar foto", exact: true }).click();
+  await page.getByRole("button", { name: "Capturar foto" }).click();
+
+  await expect(page.getByAltText("Prévia da foto escolhida")).toBeVisible();
+  await expect(page.getByText("Publicar sem mostrar meu nome")).toBeVisible();
+});
+
+test("captura nativa fica disponível sem getUserMedia", async ({ page }) => {
+  await login(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "mediaDevices", { value: undefined });
+    Object.defineProperty(crypto, "randomUUID", { value: undefined });
+  });
+  await page.goto("/registrar");
+
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.getByRole("button", { name: "Tirar foto", exact: true }).click(),
+  ]);
+  expect(await chooser.element().getAttribute("capture")).toBe("environment");
+  await chooser.setFiles("public/images/pothole.jpg");
+
+  await expect(page.getByAltText("Prévia da foto escolhida")).toBeVisible();
+});
