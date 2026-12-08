@@ -257,3 +257,16 @@ test("GPS simulado não confirma automaticamente o problema", async ({
   expect(Math.abs(point[0] + 23.51)).toBeLessThan(0.001);
   await expect(page.getByTestId("point-address")).toContainText("Sorocaba");
 });
+
+test("ponto no mapa vira referência sem GPS e sem consulta de rua", async ({ page }) => {
+  await page.route("https://photon.komoot.io/reverse?*", (route) => route.abort());
+  await login(page);
+  await page.goto("/registrar");
+  await page.getByRole("button", { name: "Marcar centro do mapa" }).click();
+
+  const point = page.getByTestId("point-address");
+  await expect(point).toContainText(/Sorocaba, SP \(-23\.\d+, -47\.\d+\)/);
+  await expect(point).toContainText("Rua indisponível");
+  await page.getByRole("button", { name: "Usar ponto como referência" }).click();
+  await expect(page.getByLabel(/bairro ou ponto/i)).toHaveValue(/^Sorocaba, SP \(/);
+});
