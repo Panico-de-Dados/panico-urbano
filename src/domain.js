@@ -46,8 +46,15 @@ export function validatePhoto(file, maxMegabytes = 5) {
     return `A foto deve ter no máximo ${maxMegabytes} MB.`;
   return "";
 }
+const reportDay = new Intl.DateTimeFormat("en-CA", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  timeZone: "America/Sao_Paulo",
+});
+
 export function filterReports(rows, f = {}) {
-  const q = (f.search || "").toLocaleLowerCase("pt-BR");
+  const q = (f.search || "").trim().toLocaleLowerCase("pt-BR");
   return rows.filter(
     (r) =>
       (!q ||
@@ -59,8 +66,8 @@ export function filterReports(rows, f = {}) {
       (!f.moderation || r.moderation === f.moderation) &&
       (!f.neighborhood ||
         r.neighborhood.toLowerCase().includes(f.neighborhood.toLowerCase())) &&
-      (!f.from || r.created_at.slice(0, 10) >= f.from) &&
-      (!f.to || r.created_at.slice(0, 10) <= f.to),
+      (!f.from || reportDay.format(new Date(r.created_at)) >= f.from) &&
+      (!f.to || reportDay.format(new Date(r.created_at)) <= f.to),
   );
 }
 export function metrics(rows) {

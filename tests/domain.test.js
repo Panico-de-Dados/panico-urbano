@@ -28,6 +28,19 @@ test("foto aceita apenas tipos e tamanho permitidos", () => {
   assert.equal(validatePhoto({ type: "image/jpeg", size: 10485760 }, 10), "");
   assert.ok(validatePhoto({ type: "image/jpeg", size: 10485761 }, 10));
 });
+test("filtro de data usa o dia em São Paulo, inclusive perto da meia-noite UTC", () => {
+  const report = {
+    ...valid,
+    protocol: "PU-1",
+    created_at: "2026-12-08T01:30:00Z",
+  };
+  assert.deepEqual(
+    filterReports([report], { from: "2026-12-07", to: "2026-12-07" }),
+    [report],
+  );
+  assert.deepEqual(filterReports([report], { from: "2026-12-08" }), []);
+});
+
 test("filtros combinam busca, data, bairro, categoria e andamento", () => {
   const rows = [
     {
