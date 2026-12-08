@@ -83,8 +83,24 @@ export default function UrbanMap({
       onLocate?.(position);
       setGps(`Precisão estimada: ${Math.round(coords.accuracy)} m.` +
         (onPoint ? " Toque no local do problema ou use o centro do mapa." : ""));
-    } catch {
-      setGps("Não foi possível acessar o GPS. Confira a permissão de localização ou navegue pelo mapa.");
+    } catch (error) {
+      switch (error.code) {
+        case 1:
+        case "OS-PLUG-GLOC-0003":
+          setGps("A localização não foi autorizada. Tente novamente ou marque o ponto no mapa.");
+          break;
+        case "OS-PLUG-GLOC-0007":
+        case "OS-PLUG-GLOC-0009":
+        case "OS-PLUG-GLOC-0017":
+          setGps("A localização do celular está desligada. Ative-a pelo painel rápido ou marque o ponto no mapa.");
+          break;
+        case 3:
+        case "OS-PLUG-GLOC-0010":
+          setGps("A localização demorou a responder. Tente novamente ou marque o ponto no mapa.");
+          break;
+        default:
+          setGps("Não foi possível obter sua localização. Tente novamente ou marque o ponto no mapa.");
+      }
     } finally {
       setBusy(false);
     }

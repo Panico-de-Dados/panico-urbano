@@ -199,7 +199,7 @@ test("GPS negado, foto inválida, mapa sem resultados e links diretos", async ({
   await page.goto("/registrar");
   await page.getByRole("button", { name: "Usar minha localização" }).click();
   await expect(page.getByRole("status")).toContainText(
-    "Não foi possível acessar o GPS",
+    "A localização não foi autorizada",
   );
   await page.getByLabel("Foto do problema").setInputFiles({
     name: "invalido.txt",
